@@ -30,7 +30,7 @@ internal sealed class SqlServerInstance
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(databaseCount, other: 1);
 
-        var container = BuildContainer();
+        var container = BuildContainer(await SqlServerTestEnvironment.ResolveImageAsync(cancellationToken));
 
         await container.StartAsync(cancellationToken);
 
@@ -59,14 +59,14 @@ internal sealed class SqlServerInstance
         return Container.DisposeAsync();
     }
 
-    private static MsSqlContainer BuildContainer()
+    private static MsSqlContainer BuildContainer(string image)
     {
         var builder = new MsSqlBuilder()
-            .WithImage(SqlServerTestEnvironment.Image)
+            .WithImage(image)
             .WithPassword(SaPassword)
             .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new ContainerRunningWaitStrategy()));
 
-        if (SqlServerTestEnvironment.CpuSet is { } cpuSet && !string.IsNullOrWhiteSpace(cpuSet))
+        if (SqlServerTestEnvironment.CpuSetFor(image) is { } cpuSet && !string.IsNullOrWhiteSpace(cpuSet))
         {
             builder = builder.WithCreateParameterModifier(parameters => parameters.HostConfig.CpusetCpus = cpuSet);
         }

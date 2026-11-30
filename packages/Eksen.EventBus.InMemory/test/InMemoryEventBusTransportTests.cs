@@ -83,6 +83,18 @@ public class InMemoryEventBusTransportTests : EksenUnitTestBase
     }
 
     [Fact]
+    public async Task StopListeningAsync_Should_Be_Safe_To_Call_Again_When_The_Host_Stops_Twice()
+    {
+        var transport = new InMemoryEventBusTransport(
+            new Mock<IEventProcessor>().Object,
+            NullLogger<InMemoryEventBusTransport>.Instance);
+
+        await transport.StopListeningAsync();
+
+        await Should.NotThrowAsync(() => transport.StopListeningAsync());
+    }
+
+    [Fact]
     public async Task PublishAsync_Should_Pass_CorrectId_To_Processor()
     {
         // Arrange

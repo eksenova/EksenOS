@@ -1,4 +1,5 @@
-using System.Runtime.InteropServices;
+using DotNet.Testcontainers.Configurations;
+using DotNet.Testcontainers.Containers;
 
 namespace Eksen.TestBase.SqlServer;
 
@@ -93,46 +94,83 @@ public static class SqlServerTestEnvironment
         }
     }
 
-    /// <summary>
-    /// The logical CPU set pinned on each container, or <see langword="null"/> to leave the container
-    /// unpinned. An explicit <see cref="CpuSetVariable"/> always wins; otherwise SQL Server images get
-    /// <see cref="DefaultCpuSet"/> (the engine's even-CPU NUMA check) and Azure SQL Edge runs unpinned.
-    /// </summary>
-    public static string? CpuSet
-    {
-        get
-        {
-            var configured = Environment.GetEnvironmentVariable(CpuSetVariable);
-            if (!string.IsNullOrWhiteSpace(configured))
-            {
-                return configured;
-            }
+    private static readonly SemaphoreSlim DockerServerArchitectureGate = new(initialCount: 1, maxCount: 1);
 
-            return Image.Contains(value: "azure-sql-edge", StringComparison.OrdinalIgnoreCase)
-                ? null
-                : DefaultCpuSet;
+    private static string? _dockerServerArchitecture;
+
+    public static string? CpuSetFor(string image)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(image);
+
+        var configured = Environment.GetEnvironmentVariable(CpuSetVariable);
+        if (!string.IsNullOrWhiteSpace(configured))
+        {
+            return configured;
+        }
+
+        return image.Contains(value: "azure-sql-edge", StringComparison.OrdinalIgnoreCase)
+            ? null
+            : DefaultCpuSet;
+    }
+
+    public static async Task<string> ResolveImageAsync(CancellationToken cancellationToken = default)
+    {
+        var configured = Environment.GetEnvironmentVariable(ImageVariable);
+        if (!string.IsNullOrWhiteSpace(configured))
+        {
+            return configured;
+        }
+
+        var architecture = await GetDockerServerArchitectureAsync(cancellationToken);
+
+        return ImageForServerArchitecture(architecture);
+    }
+
+    public static string ImageForServerArchitecture(string serverArchitecture)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(serverArchitecture);
+
+        return serverArchitecture.Trim().ToLowerInvariant() is "aarch64" or "arm64"
+            ? DefaultArm64Image
+            : DefaultSqlServerImage;
+    }
+
+    private static async Task<string> GetDockerServerArchitectureAsync(CancellationToken cancellationToken)
+    {
+        if (_dockerServerArchitecture != null)
+        {
+            return _dockerServerArchitecture;
+        }
+
+        await DockerServerArchitectureGate.WaitAsync(cancellationToken);
+
+        try
+        {
+            return _dockerServerArchitecture ??= await ReadDockerServerArchitectureAsync(cancellationToken);
+        }
+        finally
+        {
+            DockerServerArchitectureGate.Release();
         }
     }
 
-    /// <summary>
-    /// The container image for the SQL Server worker. An explicit <see cref="ImageVariable"/> wins;
-    /// otherwise the default is chosen by host architecture so arm64 machines get an engine that runs
-    /// natively (<see cref="DefaultArm64Image"/>) while everything else keeps production parity
-    /// (<see cref="DefaultSqlServerImage"/>).
-    /// </summary>
-    public static string Image
+    private static async Task<string> ReadDockerServerArchitectureAsync(CancellationToken cancellationToken)
     {
-        get
-        {
-            var configured = Environment.GetEnvironmentVariable(ImageVariable);
-            if (!string.IsNullOrWhiteSpace(configured))
-            {
-                return configured;
-            }
+        var endpoint = TestcontainersSettings.OS.DockerEndpointAuthConfig
+            ?? throw new InvalidOperationException(
+                $"Testcontainers found no Docker endpoint. Set DOCKER_HOST (and the TLS variables) or set {ImageVariable} to choose the SQL Server image.");
 
-            return RuntimeInformation.ProcessArchitecture == Architecture.Arm64
-                ? DefaultArm64Image
-                : DefaultSqlServerImage;
+        var configuration = endpoint.GetDockerClientConfiguration(ResourceReaper.DefaultSessionId);
+
+        using var client = configuration.CreateClient();
+        var info = await client.System.GetSystemInfoAsync(cancellationToken);
+
+        if (string.IsNullOrWhiteSpace(info.Architecture))
+        {
+            throw new InvalidOperationException(
+                $"The Docker server did not report its architecture. Set {ImageVariable} to choose the SQL Server image.");
         }
+
+        return info.Architecture;
     }
 }

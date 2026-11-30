@@ -166,7 +166,7 @@ public class InMemoryEventBusTransport(
     public Task StopListeningAsync(CancellationToken cancellationToken = default)
     {
         _listenerCts?.Cancel();
-        _channel.Writer.Complete();
+        _channel.Writer.TryComplete();
         logger.LogInformation("InMemory event bus listener stopped");
         return Task.CompletedTask;
     }
