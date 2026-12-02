@@ -15,9 +15,10 @@ public class UnitOfWorkTests(SqlServerWorkerPool pool) : TestDbContextSqlServerT
         var repo = ServiceProvider.GetRequiredService<ITestEntityRepository>();
 
         var newEntity = new TestEntity(new TestEntityName(value: "TestEntityName"));
-        await using (unitOfWorkManager.BeginScope(isTransactional: true))
+        await using (var scope = unitOfWorkManager.BeginScope(isTransactional: true))
         {
             await repo.InsertAsync(newEntity, autoSave: true);
+            await scope.CommitAsync(TestContext.Current.CancellationToken);
         }
 
         var entities = await repo.GetListAsync();

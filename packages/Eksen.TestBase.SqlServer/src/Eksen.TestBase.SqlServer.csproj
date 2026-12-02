@@ -8,7 +8,8 @@
 		<ProjectReference Include="..\..\Eksen.EntityFrameworkCore.SqlServer\src\Eksen.EntityFrameworkCore.SqlServer.csproj" />
 	</ItemGroup>
 	<ItemGroup>
-		<PackageReference Include="Microsoft.Data.SqlClient" Version="7.0.0" />
-		<PackageReference Include="Testcontainers.MsSql" Version="4.11.0" />
+		<PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.2" />
+		<PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
+		<PackageReference Include="Testcontainers.MsSql" Version="4.17.0" />
 	</ItemGroup>
 </Project>

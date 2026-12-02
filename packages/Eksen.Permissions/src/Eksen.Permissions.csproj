@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 	<Import Project="..\..\..\common.props" />
 	<ItemGroup>
-		<PackageReference Include="Microsoft.AspNetCore.Authorization" Version="10.0.5" />
+		<PackageReference Include="Microsoft.AspNetCore.Authorization" Version="10.0.15" />
 	</ItemGroup>
 	<ItemGroup>
 		<ProjectReference Include="..\..\Eksen.Core\src\Eksen.Core.csproj" />

@@ -46,7 +46,7 @@ public class ErrorHandlingTelemetryTests : EksenUnitTestBase
         logger.Verify(x => x.Log(
             LogLevel.Warning,
             It.IsAny<EventId>(),
-            It.Is<It.IsAnyType>((state, _) => state.ToString()!.Contains("Orders.InvalidQuantity")),
+            It.Is<It.IsAnyType>((state, _) => state!.ToString()!.Contains("Orders.InvalidQuantity")),
             It.IsAny<Exception?>(),
             It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
     }
@@ -72,7 +72,7 @@ public class ErrorHandlingTelemetryTests : EksenUnitTestBase
         logger.Verify(x => x.Log(
             LogLevel.Error,
             It.IsAny<EventId>(),
-            It.Is<It.IsAnyType>((state, _) => state.ToString()!.Contains("Payments.ProviderUnavailable")),
+            It.Is<It.IsAnyType>((state, _) => state!.ToString()!.Contains("Payments.ProviderUnavailable")),
             It.IsAny<Exception?>(),
             It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
     }

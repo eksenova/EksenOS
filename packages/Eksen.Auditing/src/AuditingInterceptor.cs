@@ -69,14 +69,14 @@ public sealed class AuditingInterceptor(IAuditLogManager auditLogManager) : IAsy
         if (scope == null)
         {
             invocation.Proceed();
-            await (Task)invocation.ReturnValue;
+            await (Task)invocation.ReturnValue!;
             return;
         }
 
         if (ShouldSkip(invocation.Method))
         {
             invocation.Proceed();
-            await (Task)invocation.ReturnValue;
+            await (Task)invocation.ReturnValue!;
             return;
         }
 
@@ -92,7 +92,7 @@ public sealed class AuditingInterceptor(IAuditLogManager auditLogManager) : IAsy
         try
         {
             invocation.Proceed();
-            await (Task)invocation.ReturnValue;
+            await (Task)invocation.ReturnValue!;
 
             stopwatch.Stop();
             action.SetDuration(stopwatch.Elapsed);
@@ -116,13 +116,13 @@ public sealed class AuditingInterceptor(IAuditLogManager auditLogManager) : IAsy
         if (scope == null)
         {
             invocation.Proceed();
-            return await (Task<TResult>)invocation.ReturnValue;
+            return await (Task<TResult>)invocation.ReturnValue!;
         }
 
         if (ShouldSkip(invocation.Method))
         {
             invocation.Proceed();
-            return await (Task<TResult>)invocation.ReturnValue;
+            return await (Task<TResult>)invocation.ReturnValue!;
         }
 
         var stopwatch = Stopwatch.StartNew();
@@ -139,7 +139,7 @@ public sealed class AuditingInterceptor(IAuditLogManager auditLogManager) : IAsy
         try
         {
             invocation.Proceed();
-            result = await (Task<TResult>)invocation.ReturnValue;
+            result = await (Task<TResult>)invocation.ReturnValue!;
 
             stopwatch.Stop();
             action.SetDuration(stopwatch.Elapsed);

@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 	<Import Project="..\..\..\common.props" />
 	<ItemGroup>
-		<PackageReference Include="SmartFormat.NET" Version="3.6.1" />
+		<PackageReference Include="SmartFormat.NET" Version="3.6.2" />
 		<ProjectReference Include="..\..\Eksen.Core\src\Eksen.Core.csproj" />
 	</ItemGroup>
 </Project>

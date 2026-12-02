@@ -195,7 +195,7 @@ public class AuditingInterceptorTests : EksenUnitTestBase
 
         // Act
         interceptor.InterceptAsynchronous(invocation.Object);
-        await (Task)invocation.Object.ReturnValue;
+        await (Task)invocation.Object.ReturnValue!;
 
         // Assert
         invocation.Verify(i => i.Proceed(), Times.Once);
@@ -214,7 +214,7 @@ public class AuditingInterceptorTests : EksenUnitTestBase
 
         // Act
         interceptor.InterceptAsynchronous(invocation.Object);
-        await (Task)invocation.Object.ReturnValue;
+        await (Task)invocation.Object.ReturnValue!;
 
         // Assert
         auditLog.Actions.Count.ShouldBe(1);
@@ -238,7 +238,7 @@ public class AuditingInterceptorTests : EksenUnitTestBase
         // Act & Assert
         interceptor.InterceptAsynchronous(invocation.Object);
         await Should.ThrowAsync<InvalidOperationException>(
-            async () => await (Task)invocation.Object.ReturnValue);
+            async () => await (Task)invocation.Object.ReturnValue!);
 
         auditLog.Actions.Count.ShouldBe(1);
         auditLog.Actions.First().ExceptionMessage.ShouldBe("Async error");
@@ -259,7 +259,7 @@ public class AuditingInterceptorTests : EksenUnitTestBase
 
         // Act
         interceptor.InterceptAsynchronous(invocation.Object);
-        await (Task)invocation.Object.ReturnValue;
+        await (Task)invocation.Object.ReturnValue!;
 
         // Assert
         auditLog.Actions.ShouldBeEmpty();
@@ -280,7 +280,7 @@ public class AuditingInterceptorTests : EksenUnitTestBase
 
         // Act
         interceptor.InterceptAsynchronous<int>(invocation.Object);
-        var result = await (Task<int>)invocation.Object.ReturnValue;
+        var result = await (Task<int>)invocation.Object.ReturnValue!;
 
         // Assert
         result.ShouldBe(42);
@@ -300,7 +300,7 @@ public class AuditingInterceptorTests : EksenUnitTestBase
 
         // Act
         interceptor.InterceptAsynchronous<int>(invocation.Object);
-        var result = await (Task<int>)invocation.Object.ReturnValue;
+        var result = await (Task<int>)invocation.Object.ReturnValue!;
 
         // Assert
         result.ShouldBe(42);
@@ -325,7 +325,7 @@ public class AuditingInterceptorTests : EksenUnitTestBase
         // Act & Assert
         interceptor.InterceptAsynchronous<int>(invocation.Object);
         await Should.ThrowAsync<InvalidOperationException>(
-            async () => await (Task<int>)invocation.Object.ReturnValue);
+            async () => await (Task<int>)invocation.Object.ReturnValue!);
 
         auditLog.Actions.Count.ShouldBe(1);
         auditLog.Actions.First().ExceptionMessage.ShouldBe("Async generic error");
@@ -347,7 +347,7 @@ public class AuditingInterceptorTests : EksenUnitTestBase
 
         // Act
         interceptor.InterceptAsynchronous<string>(invocation.Object);
-        await (Task<string>)invocation.Object.ReturnValue;
+        await (Task<string>)invocation.Object.ReturnValue!;
 
         // Assert
         auditLog.Actions.ShouldBeEmpty();

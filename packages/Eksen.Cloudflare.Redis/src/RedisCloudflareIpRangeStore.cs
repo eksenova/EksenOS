@@ -44,6 +44,6 @@ public sealed class RedisCloudflareIpRangeStore(
         var payload = string.Join('\n', ranges.Networks.Select(network => network.ToString()));
         var database = connectionMultiplexer.GetDatabase();
 
-        await database.StringSetAsync(options.Value.Key, payload, options.Value.Expiry);
+        await database.StringSetAsync(options.Value.Key, payload, options.Value.Expiry, When.Always);
     }
 }
