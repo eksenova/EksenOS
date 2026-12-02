@@ -77,13 +77,38 @@ public sealed class SqlServerWorkerPool : IAsyncLifetime
     internal ValueTask ReleaseAsync(SqlServerWorker worker)
     {
         worker.RequiresCleaning = true;
-        return _available.Writer.WriteAsync(worker);
+
+        var release = Task.Run(async () =>
+        {
+            try
+            {
+                await worker.CleanAsync();
+                worker.RequiresCleaning = false;
+            }
+            catch
+            {
+                worker.RequiresCleaning = true;
+            }
+            finally
+            {
+                await _available.Writer.WriteAsync(worker);
+            }
+        });
+
+        lock (_reservationLock)
+        {
+            _pendingReleases.RemoveAll(task => task.IsCompleted);
+            _pendingReleases.Add(release);
+        }
+
+        return ValueTask.CompletedTask;
     }
 
     internal void ReleaseSanitized(
         SqlServerWorker worker,
         Func<Task>? quiesceAsync,
-        Func<Task> prepareAsync)
+        Func<Task> prepareAsync,
+        Func<Task<bool>>? resetAsync = null)
     {
         var release = Task.Run(async () =>
         {
@@ -94,8 +119,12 @@ public sealed class SqlServerWorkerPool : IAsyncLifetime
                     await quiesceAsync();
                 }
 
-                await worker.CleanAsync();
-                await prepareAsync();
+                if (resetAsync is null || !await TryResetAsync(resetAsync))
+                {
+                    await worker.CleanAsync();
+                    await prepareAsync();
+                }
+
                 worker.RequiresCleaning = false;
             }
             catch
@@ -113,6 +142,18 @@ public sealed class SqlServerWorkerPool : IAsyncLifetime
         {
             _pendingReleases.RemoveAll(task => task.IsCompleted);
             _pendingReleases.Add(release);
+        }
+    }
+
+    private static async Task<bool> TryResetAsync(Func<Task<bool>> resetAsync)
+    {
+        try
+        {
+            return await resetAsync();
+        }
+        catch (Exception)
+        {
+            return false;
         }
     }
 

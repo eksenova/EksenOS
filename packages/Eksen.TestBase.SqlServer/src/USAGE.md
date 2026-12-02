@@ -107,20 +107,20 @@ pool, they contend for the same bounded set of containers instead of standing up
 
 | Environment variable                | Default | Notes                                                                                                           |
 | ----------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------- |
-| `EKSEN_SQL_MAX_WORKERS`             | 10      | Pool size, in **databases**. Hard-capped at 10 (`Math.Min`).                                                      |
-| `EKSEN_SQL_DATABASES_PER_INSTANCE`  | 4       | Databases hosted per container. Container count is `ceil(MaxWorkers / DatabasesPerInstance)`.                     |
+| `EKSEN_SQL_MAX_WORKERS`             | 10      | Pool size, in **databases**. Hard-capped at 32 (`Math.Min`). Consumers usually publish a machine-sized value.     |
+| `EKSEN_SQL_DATABASES_PER_INSTANCE`  | 8       | Databases hosted per container. Container count is `ceil(MaxWorkers / DatabasesPerInstance)`.                     |
 | `EKSEN_SQL_CONTAINER_MEMORY_MB`     | unset   | When set, caps each container's memory (Docker) and the engine's own budget (`MSSQL_MEMORY_LIMIT_MB`, 256 MB less). |
-| `EKSEN_SQL_CPUSET`                  | `0-3`   | Logical CPU set pinned on each container. SQL Server 2025 asserts on an odd CPU count, so keep this an even set.   |
+| `EKSEN_SQL_CPUSET`                  | unset   | Logical CPU set pinned on each container. Unset, SQL Server runs unpinned on a Docker server with an even CPU count and is pinned to the largest even set on an odd one (the engine asserts on an odd count). Keep a manual set even. |
 
-Keep `maxParallelThreads` (or `CollectionBehavior.MaxParallelThreads`) less than or equal to
-`EKSEN_SQL_MAX_WORKERS`; threads beyond the worker count simply block in `AcquireAsync` until a
-worker is released.
+Threads beyond the worker count block in `AcquireAsync` until a worker is released. When tests
+release workers with `DisposeSanitized`, the sanitize runs in the background, so a few more threads than
+workers keep every worker busy while others are being reset.
 
 ### Workers are databases, not containers
 
 A worker is one **database**; a container hosts `EKSEN_SQL_DATABASES_PER_INSTANCE` of them. Parallel
 throughput is therefore bounded by the database count while memory is paid per *engine*, so a pool of
-10 workers costs 3 containers rather than 10. Databases on one engine are fully isolated for data —
+16 workers costs 2 containers rather than 16. Databases on one engine are fully isolated for data —
 nothing crosses a catalogue boundary and no test can observe another test's rows — but they do share
 that engine's buffer pool, scheduler and `tempdb`. The trade is throughput, never correctness.
 

@@ -182,14 +182,22 @@ Between leases each worker is wiped (all foreign keys and user tables dropped) a
 
 ### Tuning the pool
 
-`SqlServerTestEnvironment` reads two environment variables; the pool size is clamped to `[1, MaxWorkersHardCap]` (hard cap 10):
+`SqlServerTestEnvironment` reads two environment variables; the pool size is clamped to `[1, MaxWorkersHardCap]` (hard cap 32):
 
 | Variable (`SqlServerTestEnvironment` const) | Controls | Default |
 |---|---|---|
-| `EKSEN_SQL_MAX_WORKERS` (`MaxWorkersVariable`) | concurrent containers | `MaxWorkersHardCap` = 10 |
-| `EKSEN_SQL_CPUSET` (`CpuSetVariable`) | logical CPU set pinned per container | `DefaultCpuSet` = `"0-3"` |
+| `EKSEN_SQL_MAX_WORKERS` (`MaxWorkersVariable`) | concurrent worker databases | `DefaultMaxWorkers` = 10 |
+| `EKSEN_SQL_CPUSET` (`CpuSetVariable`) | logical CPU set pinned per container | unset: unpinned when the Docker server has an even CPU count, the largest even set otherwise (`CpuSetForServerCpuCount`) |
 
 The CPU set is pinned because SQL Server 2025 asserts on an odd logical-CPU count — keep it an even set.
+
+### Engine settings
+
+Every SQL Server instance starts with `cost threshold for parallelism` 50 and `max degree of parallelism` 4
+(`SqlServerInstance.ConfigureParallelismAsync`). An unpinned container sees every CPU of the Docker server, and
+with the engine defaults (5 and 0) small test queries ran with a parallel plan across all of them inside
+transactions, so the worker databases sharing an instance waited on each other's latches. Query results do not
+depend on these settings.
 
 ### Sharing the pool with an outside host
 

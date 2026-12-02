@@ -1,3 +1,4 @@
+using Docker.DotNet.Models;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Configurations;
 using DotNet.Testcontainers.Containers;
@@ -13,6 +14,12 @@ internal sealed class SqlServerInstance
     private const int EngineMemoryHeadroomMegabytes = 256;
 
     private const int MinimumEngineMemoryMegabytes = 512;
+
+    private const int StartAttempts = 3;
+
+    private const int OltpCostThresholdForParallelism = 50;
+
+    private const int OltpMaxDegreeOfParallelism = 4;
 
     private SqlServerInstance(MsSqlContainer container, IReadOnlyList<string> databaseConnectionStrings)
     {
@@ -30,12 +37,34 @@ internal sealed class SqlServerInstance
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(databaseCount, other: 1);
 
-        var container = BuildContainer(await SqlServerTestEnvironment.ResolveImageAsync(cancellationToken));
+        var image = await SqlServerTestEnvironment.ResolveImageAsync(cancellationToken);
+        var cpuSet = await SqlServerTestEnvironment.CpuSetForAsync(image, cancellationToken);
 
+        for (var attempt = 1; ; attempt++)
+        {
+            var container = BuildContainer(image, cpuSet);
+
+            try
+            {
+                return await StartInstanceAsync(container, databaseCount, cancellationToken);
+            }
+            catch (Exception) when (attempt < StartAttempts && !cancellationToken.IsCancellationRequested)
+            {
+                await container.DisposeAsync();
+            }
+        }
+    }
+
+    private static async Task<SqlServerInstance> StartInstanceAsync(
+        MsSqlContainer container,
+        int databaseCount,
+        CancellationToken cancellationToken)
+    {
         await container.StartAsync(cancellationToken);
 
         var adminConnectionString = container.GetConnectionString();
-        await WaitUntilLoginsAreAcceptedAsync(adminConnectionString, cancellationToken);
+        await WaitUntilLoginsAreAcceptedAsync(container, adminConnectionString, cancellationToken);
+        await ConfigureParallelismAsync(adminConnectionString, cancellationToken);
 
         var databaseNames = Enumerable
             .Range(start: 0, databaseCount)
@@ -59,16 +88,20 @@ internal sealed class SqlServerInstance
         return Container.DisposeAsync();
     }
 
-    private static MsSqlContainer BuildContainer(string image)
+    private static MsSqlContainer BuildContainer(string image, string? cpuSet)
     {
         var builder = new MsSqlBuilder()
             .WithImage(image)
             .WithPassword(SaPassword)
             .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new ContainerRunningWaitStrategy()));
 
-        if (SqlServerTestEnvironment.CpuSetFor(image) is { } cpuSet && !string.IsNullOrWhiteSpace(cpuSet))
+        if (!string.IsNullOrWhiteSpace(cpuSet))
         {
-            builder = builder.WithCreateParameterModifier(parameters => parameters.HostConfig.CpusetCpus = cpuSet);
+            builder = builder.WithCreateParameterModifier(parameters =>
+            {
+                parameters.HostConfig ??= new HostConfig();
+                parameters.HostConfig.CpusetCpus = cpuSet;
+            });
         }
 
         if (SqlServerTestEnvironment.ContainerMemoryMegabytes is { } containerMemoryMegabytes)
@@ -80,10 +113,33 @@ internal sealed class SqlServerInstance
             builder = builder
                 .WithEnvironment(name: "MSSQL_MEMORY_LIMIT_MB", engineMemoryMegabytes.ToString())
                 .WithCreateParameterModifier(parameters =>
-                    parameters.HostConfig.Memory = (long)containerMemoryMegabytes * 1024 * 1024);
+                {
+                    parameters.HostConfig ??= new HostConfig();
+                    parameters.HostConfig.Memory = (long)containerMemoryMegabytes * 1024 * 1024;
+                });
         }
 
         return builder.Build();
+    }
+
+    private static async Task ConfigureParallelismAsync(
+        string adminConnectionString,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = new SqlConnection(adminConnectionString);
+        await connection.OpenAsync(cancellationToken);
+
+        await using var command = new SqlCommand(
+            $"""
+             EXEC sys.sp_configure N'show advanced options', 1;
+             RECONFIGURE;
+             EXEC sys.sp_configure N'cost threshold for parallelism', {OltpCostThresholdForParallelism};
+             EXEC sys.sp_configure N'max degree of parallelism', {OltpMaxDegreeOfParallelism};
+             RECONFIGURE;
+             """,
+            connection);
+
+        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     private static async Task CreateDatabasesAsync(
@@ -108,6 +164,7 @@ internal sealed class SqlServerInstance
     }
 
     private static async Task WaitUntilLoginsAreAcceptedAsync(
+        MsSqlContainer container,
         string connectionString,
         CancellationToken cancellationToken)
     {
@@ -115,6 +172,12 @@ internal sealed class SqlServerInstance
 
         while (true)
         {
+            if (container.State is TestcontainersStates.Exited or TestcontainersStates.Dead)
+            {
+                throw new InvalidOperationException(
+                    $"The SQL Server container {container.Id} stopped with exit code {await container.GetExitCodeAsync(cancellationToken)} before it accepted logins.");
+            }
+
             try
             {
                 await using var connection = new SqlConnection(connectionString);
@@ -127,7 +190,7 @@ internal sealed class SqlServerInstance
             }
             catch (SqlException) when (DateTime.UtcNow < deadline)
             {
-                await Task.Delay(TimeSpan.FromSeconds(2), cancellationToken);
+                await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken);
             }
         }
     }

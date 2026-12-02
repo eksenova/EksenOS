@@ -46,7 +46,10 @@ public sealed class SqlServerConnectionLease : IAsyncDisposable
     /// step throws, the worker re-enters the pool dirty and the next acquisition falls back to the
     /// built-in data wipe.
     /// </summary>
-    public void DisposeSanitized(Func<Task>? quiesceAsync, Func<Task> prepareAsync)
+    public void DisposeSanitized(
+        Func<Task>? quiesceAsync,
+        Func<Task> prepareAsync,
+        Func<Task<bool>>? resetAsync = null)
     {
         if (_worker is null)
         {
@@ -55,6 +58,6 @@ public sealed class SqlServerConnectionLease : IAsyncDisposable
 
         var worker = _worker;
         _worker = null;
-        _pool.ReleaseSanitized(worker, quiesceAsync, prepareAsync);
+        _pool.ReleaseSanitized(worker, quiesceAsync, prepareAsync, resetAsync);
     }
 }

@@ -22,7 +22,7 @@ public static class SqlServerTestEnvironment
 
     public const string ContainerMemoryVariable = "EKSEN_SQL_CONTAINER_MEMORY_MB";
 
-    public const int DefaultDatabasesPerInstance = 4;
+    public const int DefaultDatabasesPerInstance = 8;
 
     /// <summary>
     /// Environment variable overriding the container image used for the SQL Server worker.
@@ -42,16 +42,14 @@ public static class SqlServerTestEnvironment
     public const string DefaultArm64Image = "mcr.microsoft.com/azure-sql-edge:latest";
 
     /// <summary>
-    /// Upper bound on the number of concurrent SQL Server containers, regardless of the requested value.
+    /// Upper bound on the number of pool workers (databases), regardless of the requested value.
     /// </summary>
-    public const int MaxWorkersHardCap = 10;
+    public const int MaxWorkersHardCap = 32;
 
     /// <summary>
-    /// Default CPU set for the SQL Server images. SQL Server 2025 asserts on an odd logical-CPU count,
-    /// so the default pins an even set. Azure SQL Edge has no such check and runs unpinned by default,
-    /// letting the containers use every core the Docker VM offers.
+    /// The pool size when <see cref="MaxWorkersVariable"/> is not set.
     /// </summary>
-    public const string DefaultCpuSet = "0-3";
+    public const int DefaultMaxWorkers = 10;
 
     /// <summary>
     /// The pool size: the requested worker count clamped to the inclusive range [1, <see cref="MaxWorkersHardCap"/>].
@@ -63,7 +61,7 @@ public static class SqlServerTestEnvironment
             var requested =
                 int.TryParse(Environment.GetEnvironmentVariable(MaxWorkersVariable), out var value) && value > 0
                     ? value
-                    : MaxWorkersHardCap;
+                    : DefaultMaxWorkers;
 
             return Math.Min(requested, MaxWorkersHardCap);
         }
@@ -94,11 +92,11 @@ public static class SqlServerTestEnvironment
         }
     }
 
-    private static readonly SemaphoreSlim DockerServerArchitectureGate = new(initialCount: 1, maxCount: 1);
+    private static readonly SemaphoreSlim DockerServerInfoGate = new(initialCount: 1, maxCount: 1);
 
-    private static string? _dockerServerArchitecture;
+    private static DockerServerInfo? _dockerServerInfo;
 
-    public static string? CpuSetFor(string image)
+    public static async Task<string?> CpuSetForAsync(string image, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(image);
 
@@ -108,9 +106,26 @@ public static class SqlServerTestEnvironment
             return configured;
         }
 
-        return image.Contains(value: "azure-sql-edge", StringComparison.OrdinalIgnoreCase)
-            ? null
-            : DefaultCpuSet;
+        if (image.Contains(value: "azure-sql-edge", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var serverInfo = await GetDockerServerInfoAsync(cancellationToken);
+
+        return CpuSetForServerCpuCount(serverInfo.CpuCount);
+    }
+
+    public static string? CpuSetForServerCpuCount(int serverCpuCount)
+    {
+        if (serverCpuCount <= 0 || serverCpuCount % 2 == 0)
+        {
+            return null;
+        }
+
+        var evenCount = Math.Max(serverCpuCount - 1, val2: 2);
+
+        return $"0-{evenCount - 1}";
     }
 
     public static async Task<string> ResolveImageAsync(CancellationToken cancellationToken = default)
@@ -121,9 +136,9 @@ public static class SqlServerTestEnvironment
             return configured;
         }
 
-        var architecture = await GetDockerServerArchitectureAsync(cancellationToken);
+        var serverInfo = await GetDockerServerInfoAsync(cancellationToken);
 
-        return ImageForServerArchitecture(architecture);
+        return ImageForServerArchitecture(serverInfo.Architecture);
     }
 
     public static string ImageForServerArchitecture(string serverArchitecture)
@@ -135,34 +150,32 @@ public static class SqlServerTestEnvironment
             : DefaultSqlServerImage;
     }
 
-    private static async Task<string> GetDockerServerArchitectureAsync(CancellationToken cancellationToken)
+    private static async Task<DockerServerInfo> GetDockerServerInfoAsync(CancellationToken cancellationToken)
     {
-        if (_dockerServerArchitecture != null)
+        if (_dockerServerInfo != null)
         {
-            return _dockerServerArchitecture;
+            return _dockerServerInfo;
         }
 
-        await DockerServerArchitectureGate.WaitAsync(cancellationToken);
+        await DockerServerInfoGate.WaitAsync(cancellationToken);
 
         try
         {
-            return _dockerServerArchitecture ??= await ReadDockerServerArchitectureAsync(cancellationToken);
+            return _dockerServerInfo ??= await ReadDockerServerInfoAsync(cancellationToken);
         }
         finally
         {
-            DockerServerArchitectureGate.Release();
+            DockerServerInfoGate.Release();
         }
     }
 
-    private static async Task<string> ReadDockerServerArchitectureAsync(CancellationToken cancellationToken)
+    private static async Task<DockerServerInfo> ReadDockerServerInfoAsync(CancellationToken cancellationToken)
     {
         var endpoint = TestcontainersSettings.OS.DockerEndpointAuthConfig
             ?? throw new InvalidOperationException(
                 $"Testcontainers found no Docker endpoint. Set DOCKER_HOST (and the TLS variables) or set {ImageVariable} to choose the SQL Server image.");
 
-        var configuration = endpoint.GetDockerClientConfiguration(ResourceReaper.DefaultSessionId);
-
-        using var client = configuration.CreateClient();
+        using var client = endpoint.GetDockerClientBuilder(ResourceReaper.DefaultSessionId).Build();
         var info = await client.System.GetSystemInfoAsync(cancellationToken);
 
         if (string.IsNullOrWhiteSpace(info.Architecture))
@@ -171,6 +184,8 @@ public static class SqlServerTestEnvironment
                 $"The Docker server did not report its architecture. Set {ImageVariable} to choose the SQL Server image.");
         }
 
-        return info.Architecture;
+        return new DockerServerInfo(info.Architecture, (int)info.NCPU);
     }
+
+    private sealed record DockerServerInfo(string Architecture, int CpuCount);
 }

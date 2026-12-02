@@ -4,6 +4,8 @@ namespace Eksen.TestBase.SqlServer;
 
 internal sealed class SqlServerWorker
 {
+    private const int CleanCommandTimeoutSeconds = 180;
+
     internal SqlServerWorker(SqlServerInstance instance, string connectionString)
     {
         Instance = instance;
@@ -24,6 +26,10 @@ internal sealed class SqlServerWorker
         await using var command = new SqlCommand(
             cmdText: """
                      SET NOCOUNT ON;
+                     SET XACT_ABORT ON;
+                     SET DEADLOCK_PRIORITY HIGH;
+
+                     BEGIN TRANSACTION;
 
                      DECLARE @nonEmptyTables TABLE (object_id INT PRIMARY KEY);
                      INSERT INTO @nonEmptyTables (object_id)
@@ -83,7 +89,11 @@ internal sealed class SqlServerWorker
                      EXEC sp_executesql @dropForeignKeys;
                      EXEC sp_executesql @truncateTables;
                      EXEC sp_executesql @restoreForeignKeys;
+
+                     COMMIT TRANSACTION;
                      """, connection);
+
+        command.CommandTimeout = CleanCommandTimeoutSeconds;
 
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
