@@ -38,6 +38,8 @@ public sealed class EksenOpenIddictOptions
 
     public bool UseDevelopmentCertificates { get; set; }
 
+    public bool UseEphemeralKeys { get; set; }
+
     public bool AllowPasswordFlow { get; set; } = true;
 
     public bool AllowClientCredentialsFlow { get; set; } = true;

@@ -98,7 +98,12 @@ public static class OpenIddictDependencyInjectionExtensions
             server.SetRefreshTokenReuseLeeway(options.RefreshTokenReuseLeeway);
             server.DisableAccessTokenEncryption();
 
-            if (options.UseDevelopmentCertificates)
+            if (options.UseEphemeralKeys)
+            {
+                server.AddEphemeralSigningKey();
+                server.AddEphemeralEncryptionKey();
+            }
+            else if (options.UseDevelopmentCertificates)
             {
                 server.AddDevelopmentSigningCertificate();
                 server.AddDevelopmentEncryptionCertificate();

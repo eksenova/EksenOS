@@ -43,6 +43,14 @@ app.UseAuthorization();
 app.MapEksenOpenIddictEndpoints();
 ```
 
+Signing and encryption keys come from one of three sources, checked in this order: `UseEphemeralKeys` (in-memory
+keys that die with the process, for test hosts and throwaway local runs), `UseDevelopmentCertificates` (certificates
+kept in the current user's certificate store), or the base64 PKCS#12 `SigningCertificateBase64` and
+`EncryptionCertificateBase64` with their passwords for staging and production.
+
+The user's tenant claims come from `user.Tenant`, so load that navigation with the user (for example
+`builder.Navigation(x => x.Tenant).AutoInclude()` in the user's entity configuration).
+
 Call `modelBuilder.ConfigureEksenOpenIddict()` in the DbContext and run `IOpenIddictClientSynchronizer.SynchronizeAsync()`
 from a data seed contributor so configured clients and custom scopes exist.
 
