@@ -84,19 +84,22 @@ public abstract class EksenSharedHostWebTestBase<TProgram>(SqlServerWorkerPool p
         try
         {
             _host = await lazyHost.Value;
+            if (!_host.IsBaselineReady)
+            {
+                await PrepareAsync(_host);
+            }
+
+            _client = CreateClient(_host.Factory);
         }
         catch
         {
             Hosts.TryRemove(connectionString, out _);
+            _host = null;
+            var lease = _lease;
+            _lease = null;
+            await lease.DisposeAsync();
             throw;
         }
-
-        if (!_host.IsBaselineReady)
-        {
-            await PrepareAsync(_host);
-        }
-
-        _client = CreateClient(_host.Factory);
     }
 
     public virtual async ValueTask DisposeAsync()
