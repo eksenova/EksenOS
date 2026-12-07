@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using Eksen.Authentication.ApiKeys.Identity.Tests.Fakes;
 using Eksen.Identity.Claims;
 using Eksen.TestBase;
@@ -146,6 +146,33 @@ public class DefaultUserApiKeyAuthenticatorTests : EksenUnitTestBase
         // Assert
         result.IsAuthenticated.ShouldBeFalse();
         result.FailureReason!.ShouldContain("not active");
+    }
+
+    [Fact]
+    public async Task AuthenticateAsync_Should_Leave_An_Inactive_User_To_The_Account_Status_Check_When_Deferred()
+    {
+        // Arrange
+        var user = new FakeUser { IsActive = false };
+        var apiKey = new EksenUserApiKey<FakeUser, FakeTenant>(
+            ApiKeyName.Create("Test Key"),
+            ApiKeyValue.Create("deferred-user-key"),
+            user, null, null);
+
+        _repositoryMock
+            .Setup(x => x.FindByKeyValueAsync(It.IsAny<ApiKeyValue>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(apiKey);
+
+        var authenticator = new DefaultUserApiKeyAuthenticator<FakeUser, FakeTenant>(
+            _repositoryMock.Object,
+            new EksenUserApiKeyOptions { DeferAccountStatusCheck = true });
+
+        // Act
+        var result = await authenticator.AuthenticateAsync("deferred-user-key");
+
+        // Assert
+        result.IsAuthenticated.ShouldBeTrue();
+        result.Principal!.FindFirst(DefaultUserApiKeyAuthenticator<FakeUser, FakeTenant>.SubjectClaimType)!.Value
+            .ShouldBe(user.Id.Value.ToString());
     }
 
     [Fact]

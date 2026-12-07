@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using Eksen.Identity.Claims;
 using Eksen.Identity.Tenants;
 using Eksen.Identity.Users;
@@ -7,11 +7,14 @@ using Eksen.ValueObjects.Entities;
 namespace Eksen.Authentication.ApiKeys.Identity;
 
 public class DefaultUserApiKeyAuthenticator<TUser, TTenant>(
-    IEksenUserApiKeyRepository<TUser, TTenant> apiKeyRepository)
+    IEksenUserApiKeyRepository<TUser, TTenant> apiKeyRepository,
+    EksenUserApiKeyOptions? options = null)
     : IApiKeyAuthenticator<EksenUserApiKey<TUser, TTenant>, EksenUserApiKeyId>
     where TUser : class, IEksenUser<TTenant>
     where TTenant : class, IEksenTenant
 {
+    public const string SubjectClaimType = "sub";
+
     public async Task<ApiKeyAuthenticationResult> AuthenticateAsync(
         string apiKeyValue,
         CancellationToken cancellationToken = default)
@@ -38,7 +41,7 @@ public class DefaultUserApiKeyAuthenticator<TUser, TTenant>(
             return ApiKeyAuthenticationResult.Fail("API key has expired.");
         }
 
-        if (!apiKey.User.IsActive)
+        if (!(options?.DeferAccountStatusCheck ?? false) && !apiKey.User.IsActive)
         {
             return ApiKeyAuthenticationResult.Fail("User is not active.");
         }
@@ -52,7 +55,8 @@ public class DefaultUserApiKeyAuthenticator<TUser, TTenant>(
         var user = apiKey.User;
         var claims = new List<Claim>
         {
-            new(ClaimTypes.NameIdentifier, user.Id.Value.ToString())
+            new(ClaimTypes.NameIdentifier, user.Id.Value.ToString()),
+            new(SubjectClaimType, user.Id.Value.ToString())
         };
 
         if (user.EmailAddress != null)
