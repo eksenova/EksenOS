@@ -38,6 +38,7 @@
     <Project Path="packages/Eksen.OpenIddict/test/Eksen.OpenIddict.Tests.csproj" />
     <Project Path="packages/Eksen.TestBase/src/Eksen.TestBase.csproj" />
     <Project Path="packages/Eksen.TestBase.AspNetCore/src/Eksen.TestBase.AspNetCore.csproj" />
+    <Project Path="packages/Eksen.TestBase.AspNetCore.SqlServer/src/Eksen.TestBase.AspNetCore.SqlServer.csproj" />
     <Project Path="packages/Eksen.UnitOfWork/test/Eksen.UnitOfWork.Tests.csproj" />
     <Project Path="packages/Eksen.Localization/test/Eksen.Localization.Tests.csproj" />
     <Project Path="packages/Eksen.OpenApi/test/Eksen.OpenApi.Tests.csproj" />

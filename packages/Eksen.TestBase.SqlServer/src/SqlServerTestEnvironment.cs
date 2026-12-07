@@ -61,9 +61,26 @@ public static class SqlServerTestEnvironment
             var requested =
                 int.TryParse(Environment.GetEnvironmentVariable(MaxWorkersVariable), out var value) && value > 0
                     ? value
-                    : DefaultMaxWorkers;
+                    : MachineDefaultMaxWorkers;
 
             return Math.Min(requested, MaxWorkersHardCap);
+        }
+    }
+
+    public const int MachineExtraWorkers = 2;
+
+    public const int MachineMinWorkers = 2;
+
+    public const int MachineMaxWorkers = 16;
+
+    public static int MachineDefaultMaxWorkers
+    {
+        get
+        {
+            return Math.Clamp(
+                Environment.ProcessorCount + MachineExtraWorkers,
+                MachineMinWorkers,
+                MachineMaxWorkers);
         }
     }
 

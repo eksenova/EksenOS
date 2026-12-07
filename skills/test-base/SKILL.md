@@ -17,6 +17,7 @@ All examples use the marketplace's e-commerce running example.
 | `EksenServiceTestBase` | Eksen.TestBase | a built `ServiceProvider` from `AddEksen` | you need to resolve real Eksen services |
 | `EksenDatabaseTestBase<TDbContext>` | Eksen.TestBase | the above + a created EF Core schema | you need a real database |
 | `EksenWebTestBase<TProgram, TDbContext>` | Eksen.TestBase.AspNetCore | a hosted app + `HttpClient` | you exercise HTTP endpoints end to end |
+| `EksenSharedHostWebTestBase<TProgram>` | Eksen.TestBase.AspNetCore.SqlServer | one hosted app per SQL worker, reset between tests from a baseline snapshot | a large end-to-end suite where booting a host per test dominates the run time |
 
 ## Unit tests
 
@@ -186,7 +187,7 @@ Between leases each worker is wiped (all foreign keys and user tables dropped) a
 
 | Variable (`SqlServerTestEnvironment` const) | Controls | Default |
 |---|---|---|
-| `EKSEN_SQL_MAX_WORKERS` (`MaxWorkersVariable`) | concurrent worker databases | `DefaultMaxWorkers` = 10 |
+| `EKSEN_SQL_MAX_WORKERS` (`MaxWorkersVariable`) | concurrent worker databases | `MachineDefaultMaxWorkers`: logical processors + 2, clamped to [2, 16] |
 | `EKSEN_SQL_CPUSET` (`CpuSetVariable`) | logical CPU set pinned per container | unset: unpinned when the Docker server has an even CPU count, the largest even set otherwise (`CpuSetForServerCpuCount`) |
 
 The CPU set is pinned because SQL Server 2025 asserts on an odd logical-CPU count — keep it an even set.
@@ -207,6 +208,70 @@ When a host you stand up yourself (for example a `WebApplicationFactory`) needs 
 await using var lease = await pool.LeaseConnectionAsync();
 // configure the host's ShopDbContext with lease.ConnectionString
 ```
+
+### Baseline snapshots
+
+`SqlServerBaselineSnapshot` copies the rows of a seeded worker database into a sibling `<database>_baseline`
+database once, then puts them back between tests on the server side:
+
+| Call | What it does |
+|---|---|
+| `CaptureAsync(connectionString)` | copies every non-empty table and creates per-table restore procedures |
+| `TryResetChangedTablesAsync()` | restores only the tables written since the last reset (index usage stats or a row count that differs from the baseline); returns `false` when it cannot, so the caller falls back to a full wipe |
+| `RestoreAsync()` | reloads the whole baseline into an emptied database |
+
+Seeded row ids stay stable for the whole run, and a test that touched two tables costs two table restores.
+
+## Shared host per worker
+
+`Eksen.TestBase.AspNetCore.SqlServer` adds `EksenSharedHostWebTestBase<TProgram>`. It boots one application host per
+pool worker and shares it across every test that leases that worker, instead of booting a host per test:
+
+- the first test on a worker creates the schema (`CreateSchemaAsync`), builds the factory (`CreateFactory`) behind a
+  process-wide gate, seeds the baseline once (`SeedBaselineAsync`) and captures a `SqlServerBaselineSnapshot`;
+- every test gets its own `Client` (`CreateClient`);
+- on dispose the worker is sanitized off the next test's critical path: `QuiesceAsync` settles background work,
+  the snapshot restores the changed tables (full wipe and restore as the fallback), and `ResetHostStateAsync`
+  clears in-memory state (fakes, caches).
+
+```csharp
+public abstract class ShopWebTestBase(SqlServerWorkerPool pool) : EksenSharedHostWebTestBase<Program>(pool)
+{
+    protected override async Task CreateSchemaAsync(string connectionString)
+    {
+        var options = new DbContextOptionsBuilder<ShopDbContext>().UseSqlServer(connectionString).Options;
+        await using var dbContext = new ShopDbContext(options);
+        await dbContext.Database.MigrateAsync();
+    }
+
+    protected override WebApplicationFactory<Program> CreateFactory(string connectionString)
+    {
+        Environment.SetEnvironmentVariable("ConnectionStrings__Default", connectionString);
+        return new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+            builder.UseSetting("ConnectionStrings:Default", connectionString));
+    }
+
+    protected override async Task SeedBaselineAsync(WebApplicationFactory<Program> factory)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<IDataSeeder>().SeedAsync();
+    }
+
+    protected override Task ResetHostStateAsync(IServiceProvider services)
+    {
+        services.GetRequiredService<FakePaymentProvider>().Reset();
+        return Task.CompletedTask;
+    }
+}
+```
+
+Rules for tests on a shared host:
+
+- `CreateFactory` runs inside the boot gate, so setting a process environment variable there reaches a `Program`
+  that reads configuration before `Build()`.
+- Every stateful fake and cache is reset in `ResetHostStateAsync`, or its state leaks into the next test.
+- Tests do not assume a freshly booted host: assert deltas, not absolute counts on fakes.
+- Use one shared-host base per application in a test assembly. Hosts are keyed by the worker's connection string.
 
 ## End-to-end web tests
 
