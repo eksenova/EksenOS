@@ -66,12 +66,12 @@ public static class UserTypeConfigurationExtensions
                         "TenantId"
                     ],
                     $"IX_{tableName}_EmailAddress_TenantId")
-                .HasFilter($"{tenantIdColumnName} IS NOT NULL")
+                .HasFilter(UniqueIndexFilters.Build(builder, $"{tenantIdColumnName} IS NOT NULL"))
                 .IsUnique();
 
             builder.HasIndex(["EmailAddress"],
                     $"IX_{tableName}_EmailAddress")
-                .HasFilter($"{tenantIdColumnName} IS NULL")
+                .HasFilter(UniqueIndexFilters.Build(builder, $"{tenantIdColumnName} IS NULL"))
                 .IsUnique();
 
             return builder;

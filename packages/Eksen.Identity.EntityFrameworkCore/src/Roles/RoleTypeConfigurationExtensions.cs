@@ -50,12 +50,12 @@ public static class RoleTypeConfigurationExtensions
                         "TenantId"
                     ],
                     $"IX_{tableName}_Name_TenantId")
-                .HasFilter($"{tenantIdColumnName} IS NOT NULL")
+                .HasFilter(UniqueIndexFilters.Build(builder, $"{tenantIdColumnName} IS NOT NULL"))
                 .IsUnique();
 
             builder.HasIndex(["Name"],
                     $"IX_{tableName}_Name")
-                .HasFilter($"{tenantIdColumnName} IS NULL")
+                .HasFilter(UniqueIndexFilters.Build(builder, $"{tenantIdColumnName} IS NULL"))
                 .IsUnique();
 
             return builder;
