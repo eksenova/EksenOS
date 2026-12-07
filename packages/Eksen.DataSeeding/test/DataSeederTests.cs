@@ -58,6 +58,18 @@ public class DataSeederTests : EksenUnitTestBase
     }
 
     [Fact]
+    public async Task SeedAsync_Should_Commit_The_Seeding_Transaction()
+    {
+        var (seeder, scope) = CreateSeeder(typeof(StubContributorA), typeof(StubContributorB));
+
+        await seeder.SeedAsync();
+
+        scope.Verify(
+            s => s.CommitAsync(It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
     public async Task SeedAsync_Should_Do_Nothing_When_No_Contributors()
     {
         // Arrange

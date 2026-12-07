@@ -38,6 +38,8 @@ public sealed class DataSeeder(
 
             await transaction.SaveChangesAsync(cancellationToken);
         }
+
+        await transaction.CommitAsync(cancellationToken);
     }
 
     private void AddDataSeedContributorsRecursive(
