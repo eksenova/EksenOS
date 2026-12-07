@@ -56,6 +56,7 @@ down to the Domain at the core — which depends on nothing and has no outward d
 | Infrastructure | Seed data | `Eksen.DataSeeding` | **data-seeding** |
 | Infrastructure | Email | `Eksen.Emailing` (+ `.Gmail`) | **emailing** |
 | Infrastructure | Templating | `Eksen.Templating` | **templating** |
+| Infrastructure | Token server (OAuth2/OIDC) | `Eksen.OpenIddict` (+ `.EntityFrameworkCore`) | **openiddict** |
 | Infrastructure | API-key auth | `Eksen.Authentication.ApiKeys` (+ adapters) | **api-key-authentication** |
 | Domain | Aggregate/entity base types | `Eksen.Entities` | **entities** |
 | Domain | Value objects (immutable typed values) | `Eksen.ValueObjects` (+ `.AspNetCore`) | **value-objects** |

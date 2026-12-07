@@ -35,6 +35,7 @@
       Path="packages/Eksen.Permissions.EntityFrameworkCore/test/Eksen.Permissions.EntityFrameworkCore.Tests.csproj" />
     <Project Path="packages/Eksen.MultiTenancy/test/Eksen.MultiTenancy.Tests.csproj" />
     <Project Path="packages/Eksen.BackgroundJobs/test/Eksen.BackgroundJobs.Tests.csproj" />
+    <Project Path="packages/Eksen.OpenIddict/test/Eksen.OpenIddict.Tests.csproj" />
     <Project Path="packages/Eksen.TestBase/src/Eksen.TestBase.csproj" />
     <Project Path="packages/Eksen.TestBase.AspNetCore/src/Eksen.TestBase.AspNetCore.csproj" />
     <Project Path="packages/Eksen.UnitOfWork/test/Eksen.UnitOfWork.Tests.csproj" />
@@ -122,6 +123,8 @@
   <Project Path="packages/Eksen.MultiTenancy/src/Eksen.MultiTenancy.csproj" />
   <Project Path="packages/Eksen.MultiTenancy.AspNetCore/src/Eksen.MultiTenancy.AspNetCore.csproj" />
   <Project Path="packages/Eksen.MultiTenancy.EntityFrameworkCore/src/Eksen.MultiTenancy.EntityFrameworkCore.csproj" />
+  <Project Path="packages/Eksen.OpenIddict/src/Eksen.OpenIddict.csproj" />
+  <Project Path="packages/Eksen.OpenIddict.EntityFrameworkCore/src/Eksen.OpenIddict.EntityFrameworkCore.csproj" />
   <Project Path="packages/Eksen.OpenApi/src/Eksen.OpenApi.csproj" />
   <Project Path="packages/Eksen.Scalar/src/Eksen.Scalar.csproj" />
   <Project Path="packages/Eksen.Permissions.AspNetCore/src/Eksen.Permissions.AspNetCore.csproj" />

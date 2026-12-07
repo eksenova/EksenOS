@@ -70,5 +70,5 @@ jobs. Outside a unit of work it is dispatched at once.
 
 `IBackgroundJobContextContributor` captures ambient state at enqueue time and restores it in the job. Built in:
 current tenant (`Eksen.MultiTenancy`) and culture. Add your own contributor for other ambient values.
-Recurring jobs run as the host with the invariant context; set the tenant explicitly inside them when they work
+Recurring jobs run as the host with the invariant context. Set the tenant explicitly inside them when they work
 per tenant.
