@@ -75,7 +75,7 @@ public sealed class AutoPropertiesSaveChangesInterceptor(TimeProvider? timeProvi
                             }
                         }
 
-                        entityType.GetProperty(name: "IsDeleted")?.SetValue(entry.Entity, value: true);
+                        SetPropertyValue(entityType, "IsDeleted", entry.Entity, true);
                     }
 
                     break;
@@ -87,7 +87,7 @@ public sealed class AutoPropertiesSaveChangesInterceptor(TimeProvider? timeProvi
                         && (((IHasModificationTime)entry.Entity).LastModificationTime == null
                             || !entry.Property(nameof(IHasModificationTime.LastModificationTime)).IsModified))
                     {
-                        entityType.GetProperty(name: "LastModificationTime")?.SetValue(entry.Entity, _timeProvider.GetUtcNow().UtcDateTime);
+                        SetPropertyValue(entityType, "LastModificationTime", entry.Entity, _timeProvider.GetUtcNow().UtcDateTime);
                     }
 
                     break;
@@ -97,11 +97,29 @@ public sealed class AutoPropertiesSaveChangesInterceptor(TimeProvider? timeProvi
                 {
                     if (entityType.IsAssignableTo(typeof(IHasCreationTime)) && ((IHasCreationTime)entry.Entity).CreationTime == default)
                     {
-                        entityType.GetProperty(name: "CreationTime")?.SetValue(entry.Entity, _timeProvider.GetUtcNow().UtcDateTime);
+                        SetPropertyValue(entityType, "CreationTime", entry.Entity, _timeProvider.GetUtcNow().UtcDateTime);
                     }
 
                     break;
                 }
+            }
+        }
+    }
+
+    private static void SetPropertyValue(Type entityType, string name, object entity, object value)
+    {
+        for (var type = entityType; type != null; type = type.BaseType)
+        {
+            var property = type.GetProperty(
+                name,
+                System.Reflection.BindingFlags.Instance
+                | System.Reflection.BindingFlags.Public
+                | System.Reflection.BindingFlags.NonPublic
+                | System.Reflection.BindingFlags.DeclaredOnly);
+            if (property?.GetSetMethod(nonPublic: true) != null)
+            {
+                property.SetValue(entity, value);
+                return;
             }
         }
     }

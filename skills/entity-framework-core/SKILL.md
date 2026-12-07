@@ -182,6 +182,17 @@ efCore.UseSqlServerDbContext<ShopDbContext>(connectionString);
 efCore.UseSqliteDbContext<ShopDbContext>(connectionString);
 ```
 
+The stamped properties may have private setters, also when they are declared on a shared base class such as an
+`AuditedAggregate<TId>`: the interceptor walks the type hierarchy to the class that declares the setter.
+
+`UseSqlServerDbContext` also adds `TransactionIsolationResetInterceptor`. SQL Server keeps a connection's isolation
+level when the pool hands the connection to the next user, so after a `Serializable` or `RepeatableRead` transaction the
+interceptor runs `SET TRANSACTION ISOLATION LEVEL READ COMMITTED` on commit, rollback, failure and before the connection
+closes. Raw `SqlConnection` code that opens a stricter transaction outside EF Core resets the level itself.
+
+Leave `EnableRetryOnFailure` off when the unit of work opens transactions: the retrying execution strategy refuses
+user-initiated transactions.
+
 Both accept the same `dbContextOptionsAction` plus a provider-specific options callback (`SqlServerDbContextOptionsBuilder` / `SqliteDbContextOptionsBuilder`). Pick the provider per environment; the DbContext, configurations, and repositories are identical across both.
 
 ## Testing

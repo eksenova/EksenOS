@@ -27,6 +27,34 @@ internal class TimestampedDbContext(DbContextOptions<TimestampedDbContext> optio
     }
 }
 
+internal abstract class AuditedBase : IHasCreationTime, IHasModificationTime, ISoftDelete
+{
+    public DateTime CreationTime { get; private set; }
+
+    public DateTime? LastModificationTime { get; private set; }
+
+    public bool IsDeleted { get; private set; }
+}
+
+internal sealed class InheritedAuditEntity : AuditedBase
+{
+    public int Id { get; set; }
+
+    public string Name { get; set; } = string.Empty;
+}
+
+internal sealed class InheritedAuditDbContext(DbContextOptions<InheritedAuditDbContext> options) : DbContext(options)
+{
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<InheritedAuditEntity>(builder =>
+        {
+            builder.HasKey(entity => entity.Id);
+            builder.Property(entity => entity.Id).ValueGeneratedOnAdd();
+        });
+    }
+}
+
 public class AutoPropertiesSaveChangesInterceptorTests : EksenUnitTestBase, IDisposable
 {
     private readonly FixedTimeProvider _clock = new(new DateTimeOffset(2031, 1, 1, 0, 0, 0, TimeSpan.Zero));
@@ -209,6 +237,32 @@ public class AutoPropertiesSaveChangesInterceptorTests : EksenUnitTestBase, IDis
         // Assert
         entity.CreationTime.ShouldBe(instant.UtcDateTime);
         entity.LastModificationTime.ShouldBe(instant.UtcDateTime);
+    }
+
+    [Fact]
+    public async Task Stamps_times_and_soft_deletes_through_private_setters_declared_on_a_base_class()
+    {
+        var instant = new DateTimeOffset(2031, 3, 14, 10, 30, 0, TimeSpan.Zero);
+        using var connection = new Microsoft.Data.Sqlite.SqliteConnection("DataSource=:memory:");
+        connection.Open();
+        var options = new DbContextOptionsBuilder<InheritedAuditDbContext>()
+            .UseSqlite(connection)
+            .AddInterceptors(new AutoPropertiesSaveChangesInterceptor(new FixedTimeProvider(instant)))
+            .Options;
+        await using var dbContext = new InheritedAuditDbContext(options);
+        await dbContext.Database.EnsureCreatedAsync();
+        var entity = new InheritedAuditEntity { Name = "Initial" };
+
+        dbContext.Add(entity);
+        await dbContext.SaveChangesAsync();
+        entity.Name = "Updated";
+        await dbContext.SaveChangesAsync();
+        dbContext.Remove(entity);
+        await dbContext.SaveChangesAsync();
+
+        entity.CreationTime.ShouldBe(instant.UtcDateTime);
+        entity.LastModificationTime.ShouldBe(instant.UtcDateTime);
+        entity.IsDeleted.ShouldBeTrue();
     }
 
     private sealed class FixedTimeProvider(DateTimeOffset instant) : TimeProvider

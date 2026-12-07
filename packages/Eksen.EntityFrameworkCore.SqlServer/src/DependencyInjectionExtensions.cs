@@ -1,4 +1,5 @@
 ﻿using Eksen.EntityFrameworkCore;
+using Eksen.EntityFrameworkCore.SqlServer;
 using Eksen.UnitOfWork;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -31,7 +32,8 @@ public static class DependencyInjectionExtensions
             dbContextOptionsBuilder.AddInterceptors(
                 new AutoPropertiesSaveChangesInterceptor(serviceProvider.GetService<TimeProvider>()),
                 new DbContextTrackerCommandInterceptor(unitOfWorkManager, dbContextTracker),
-                new DbContextTrackerSaveChangesInterceptor(unitOfWorkManager, dbContextTracker));
+                new DbContextTrackerSaveChangesInterceptor(unitOfWorkManager, dbContextTracker),
+                TransactionIsolationResetInterceptor.Instance);
 
             return dbContextOptionsBuilder
                 .Options;
