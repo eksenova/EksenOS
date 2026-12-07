@@ -105,7 +105,7 @@ public sealed record EksenValueObjectOptions
     {
         var factory = new JsonValueObjectConverter(validate);
         var baseTypeResolver = options.TypeInfoResolver ?? new DefaultJsonTypeInfoResolver();
-        options.TypeInfoResolver = new JsonValueObjectTypeInfoResolver(baseTypeResolver);
+        options.TypeInfoResolver = new JsonValueObjectTypeInfoResolver(baseTypeResolver, validate);
 
         foreach (var knownValueObjectType in _knownValueObjectTypes)
         {

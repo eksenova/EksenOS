@@ -180,20 +180,26 @@ public class ValueObjectTypeConverter<TValueObject, TUnderlyingValue>
         object? value,
         Type destinationType)
     {
+        var baseConverter = TypeDescriptor.GetConverter(typeof(TUnderlyingValue));
         if (value is TValueObject valueObject)
         {
-            return valueObject.Value;
+            return destinationType.IsInstanceOfType(valueObject.Value)
+                ? valueObject.Value
+                : baseConverter.ConvertTo(context, culture, valueObject.Value, destinationType);
         }
 
-        var baseConverter = TypeDescriptor.GetConverter(typeof(TUnderlyingValue));
         return baseConverter.ConvertTo(context, culture, value, destinationType);
     }
 }
 
 public class JsonValueObjectTypeInfoResolver(
-    IJsonTypeInfoResolver baseTypeInfoResolver
+    IJsonTypeInfoResolver baseTypeInfoResolver,
+    bool validate = true
 ) : IJsonTypeInfoResolver
 {
+    private static readonly MethodInfo CreateValueInfoMethod = typeof(JsonMetadataServices)
+        .GetMethod(nameof(JsonMetadataServices.CreateValueInfo))!;
+
     public JsonTypeInfo? GetTypeInfo(Type type, JsonSerializerOptions options)
     {
         if (!type.IsConcreteValueObject)
@@ -202,14 +208,12 @@ public class JsonValueObjectTypeInfoResolver(
                 .GetTypeInfo(type, options);
         }
 
-        var getUnderlyingTypeMethod = type.GetMethod(nameof(ValueObject<,>.GetUnderlyingValueType),
-            BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy)!;
+        var converter = options.Converters.FirstOrDefault(x => x.CanConvert(type) && x is not JsonConverterFactory)
+                        ?? new JsonValueObjectConverter(validate).CreateConverter(type, options);
 
-        var underlyingType = (Type)getUnderlyingTypeMethod.Invoke(obj: null, [])!;
-
-        return baseTypeInfoResolver.GetTypeInfo(
-            underlyingType, options
-        );
+        return (JsonTypeInfo)CreateValueInfoMethod
+            .MakeGenericMethod(type)
+            .Invoke(obj: null, [options, converter])!;
     }
 }
 
@@ -259,8 +263,7 @@ public class JsonValueObjectConverter<TValueObject, TUnderlyingValue>
     {
         typeToConvert = typeof(TUnderlyingValue);
 
-        var converter = (JsonConverter<TUnderlyingValue>?)options.Converters
-            .FirstOrDefault(x => x.CanConvert(typeToConvert));
+        var converter = ResolveConverter(options);
         if (converter is null)
         {
             throw new JsonException(
@@ -277,8 +280,7 @@ public class JsonValueObjectConverter<TValueObject, TUnderlyingValue>
     {
         var typeToConvert = typeof(TUnderlyingValue);
 
-        var converter = (JsonConverter<TUnderlyingValue>?)options.Converters
-            .FirstOrDefault(x => x.CanConvert(typeToConvert));
+        var converter = ResolveConverter(options);
         if (converter is null)
         {
             throw new JsonException(
@@ -286,6 +288,18 @@ public class JsonValueObjectConverter<TValueObject, TUnderlyingValue>
         }
 
         converter.Write(writer, value.Value, options);
+    }
+
+    private static JsonConverter<TUnderlyingValue>? ResolveConverter(JsonSerializerOptions options)
+    {
+        var registered = options.Converters
+            .FirstOrDefault(x => x.CanConvert(typeof(TUnderlyingValue)));
+        if (registered is JsonConverter<TUnderlyingValue> typed)
+        {
+            return typed;
+        }
+
+        return options.GetConverter(typeof(TUnderlyingValue)) as JsonConverter<TUnderlyingValue>;
     }
 
     private TValueObject Create(TUnderlyingValue value)
