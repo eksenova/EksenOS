@@ -1,7 +1,8 @@
-using Eksen.Identity.AspNetCore.Security;
+﻿using Eksen.Identity.AspNetCore.Security;
 using Eksen.Identity.AspNetCore.Tests.Fakes;
 using Eksen.TestBase;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
 using Shouldly;
 
 namespace Eksen.Identity.AspNetCore.Tests;
@@ -9,6 +10,23 @@ namespace Eksen.Identity.AspNetCore.Tests;
 public class EksenUserPasswordHasherTests : EksenUnitTestBase
 {
     private readonly EksenUserPasswordHasher<FakeUser, FakeTenant> _sut = new();
+
+    [Fact]
+    public void HashPassword_Should_Use_The_Configured_Work_Factor()
+    {
+        var hasher = new EksenUserPasswordHasher<FakeUser, FakeTenant>(Options.Create(new EksenPasswordHashingOptions { WorkFactor = 4 }));
+
+        var hash = hasher.HashPassword(new FakeUser(), "StrongP@ssword123");
+
+        hash.ShouldStartWith("$2a$04$");
+        hasher.VerifyHashedPassword(new FakeUser(), hash, "StrongP@ssword123").ShouldBe(PasswordVerificationResult.Success);
+    }
+
+    [Fact]
+    public void HashPassword_Should_Default_To_Work_Factor_Ten()
+    {
+        _sut.HashPassword(new FakeUser(), "StrongP@ssword123").ShouldStartWith("$2a$10$");
+    }
 
     [Fact]
     public void HashPassword_Should_Return_BCrypt_Hash()

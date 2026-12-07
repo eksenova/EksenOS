@@ -55,6 +55,7 @@ public static class DependencyInjectionExtensions
         services.TryAddTransient(typeof(UserClaimsPrincipalFactory<TUser, TRole>),
             provider => provider.GetService(typeof(EksenUserClaimsPrincipalFactory<TUser, TRole, TTenant>))!);
 
+        services.AddOptions<EksenPasswordHashingOptions>();
         services.TryAddScoped<IPasswordHasher<TUser>, EksenUserPasswordHasher<TUser, TTenant>>();
         services.TryAddScoped<ISecurityStampValidator, NullSecurityStampValidator>();
 
