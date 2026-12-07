@@ -1,4 +1,4 @@
-using System.Security.Cryptography.X509Certificates;
+﻿using System.Security.Cryptography.X509Certificates;
 using Eksen.Identity.Tenants;
 using Eksen.Identity.Users;
 using Eksen.OpenIddict;
@@ -163,7 +163,7 @@ public static class OpenIddictDependencyInjectionExtensions
             endpointType.GetMethod("HandleAsync")!);
 
         endpoints.MapPost(options.TokenEndpoint, handle).ExcludeFromDescription().AllowAnonymous();
-        endpoints.MapPost(options.EndSessionEndpoint, EndSessionEndpoint.HandleAsync).ExcludeFromDescription();
+        endpoints.MapPost(options.EndSessionEndpoint, EndSessionEndpoint.Handle).ExcludeFromDescription().AllowAnonymous();
 
         return endpoints;
     }

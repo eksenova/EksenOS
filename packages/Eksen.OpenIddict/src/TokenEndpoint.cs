@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using Eksen.Identity.Claims;
 using Eksen.Identity.Tenants;
 using Eksen.Identity.Users;
@@ -194,9 +194,8 @@ internal sealed class TokenEndpoint<TUser, TTenant>
 
 internal static class EndSessionEndpoint
 {
-    public static async Task<IResult> HandleAsync(HttpContext httpContext)
+    public static IResult Handle()
     {
-        await httpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
         return Results.SignOut(authenticationSchemes: [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
     }
 }
