@@ -12,7 +12,8 @@ public static class DependencyInjectionExtensions
         public IEksenBuilder AddDataSeeding(Action<IEksenDataSeedingBuilder>? configureAction = null)
         {
             var services = builder.Services;
-            services.AddSingleton<IDataSeeder, DataSeeder>();
+            services.AddOptions<EksenDataSeedingOptions>();
+            services.AddScoped<IDataSeeder, DataSeeder>();
 
             if (configureAction != null)
             {

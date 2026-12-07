@@ -1,4 +1,4 @@
-using Eksen.TestBase;
+﻿using Eksen.TestBase;
 using Eksen.UnitOfWork;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -347,6 +347,29 @@ public class DataSeederTests : EksenUnitTestBase
 
         // Assert
         executionOrder.Count(x => x == nameof(OrderTrackingContributorA)).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Seeder_Resolves_From_A_Request_Scope_When_Lifetimes_Are_Validated()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+        services.AddScoped(_ => Mock.Of<IUnitOfWorkManager>(manager =>
+            manager.BeginScope(It.IsAny<bool>(), It.IsAny<System.Data.IsolationLevel?>(), It.IsAny<CancellationToken>())
+            == Mock.Of<IUnitOfWorkScope>()));
+        services.AddEksen(eksen => eksen.AddDataSeeding());
+        await using var provider = services.BuildServiceProvider(new ServiceProviderOptions
+        {
+            ValidateScopes = true,
+            ValidateOnBuild = true
+        });
+        await using var scope = provider.CreateAsyncScope();
+
+        // Act
+        var seed = () => scope.ServiceProvider.GetRequiredService<IDataSeeder>().SeedAsync();
+
+        // Assert
+        await seed.ShouldNotThrowAsync();
     }
 }
 
