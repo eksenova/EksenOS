@@ -18,9 +18,9 @@ public record ErrorInstance(IErrorDescriptor Descriptor) : IErrorData
     {
         var mergedData = Data.ToDictionary();
 
-        foreach (var key in Data.Keys)
+        foreach (var (key, value) in data)
         {
-            mergedData[key] = data[key];
+            mergedData[key] = value;
         }
 
         return this with

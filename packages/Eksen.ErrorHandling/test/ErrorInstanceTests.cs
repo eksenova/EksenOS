@@ -70,6 +70,16 @@ public class ErrorInstanceTests : EksenUnitTestBase
     }
 
     [Fact]
+    public void WithData_Dictionary_Should_Add_Keys_The_Instance_Did_Not_Have()
+    {
+        var instance = new ErrorInstance(TestError).WithData("existing", "val");
+
+        var result = instance.WithData(new Dictionary<string, object?> { ["type"] = "Order", ["id"] = "ORD-1001" });
+
+        result.Data.ShouldBe(new Dictionary<string, object?> { ["existing"] = "val", ["type"] = "Order", ["id"] = "ORD-1001" }, ignoreOrder: true);
+    }
+
+    [Fact]
     public void WithData_Should_Throw_When_Key_Is_Null()
     {
         // Arrange
