@@ -52,6 +52,48 @@ public sealed class UnitOfWorkPersistenceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task NestedScopeJoinsTheOuterTransactionInsteadOfOpeningASecondOne()
+    {
+        await using var services = _services.CreateAsyncScope();
+        var provider = services.ServiceProvider;
+        var manager = provider.GetRequiredService<IUnitOfWorkManager>();
+        var repository = provider.GetRequiredService<TestEntityRepository>();
+        await using var outer = manager.BeginScope();
+        await repository.InsertAsync(new TestEntity(new TestEntityName("outer")), autoSave: true);
+
+        await using (var inner = manager.BeginScope())
+        {
+            await repository.InsertAsync(new TestEntity(new TestEntityName("inner")));
+            await inner.CommitAsync();
+        }
+
+        await outer.RollbackAsync();
+
+        Assert.Equal(0, await CountAsync());
+    }
+
+    [Fact]
+    public async Task NestedScopeChangesAreKeptWhenTheOuterScopeCommits()
+    {
+        await using var services = _services.CreateAsyncScope();
+        var provider = services.ServiceProvider;
+        var manager = provider.GetRequiredService<IUnitOfWorkManager>();
+        var repository = provider.GetRequiredService<TestEntityRepository>();
+        await using var outer = manager.BeginScope();
+        await repository.InsertAsync(new TestEntity(new TestEntityName("outer")), autoSave: true);
+
+        await using (var inner = manager.BeginScope())
+        {
+            await repository.InsertAsync(new TestEntity(new TestEntityName("inner")));
+            await inner.CommitAsync();
+        }
+
+        await outer.CommitAsync();
+
+        Assert.Equal(2, await CountAsync());
+    }
+
+    [Fact]
     public async Task RollbackDoesNotFlushPendingChangesDuringDisposal()
     {
         await using var services = _services.CreateAsyncScope();

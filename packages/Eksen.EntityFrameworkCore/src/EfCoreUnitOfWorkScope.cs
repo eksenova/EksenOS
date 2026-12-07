@@ -129,7 +129,7 @@ public class EfCoreUnitOfWorkScope(
     internal void EnsureTransaction(DbContext context)
     {
         EnsureActive();
-        if (isTransactional && !_transactions.ContainsKey(context))
+        if (isTransactional && !_transactions.ContainsKey(context) && context.Database.CurrentTransaction == null)
         {
             var transaction = isolationLevel.HasValue
                 ? context.Database.BeginTransaction(isolationLevel.Value)
@@ -142,7 +142,7 @@ public class EfCoreUnitOfWorkScope(
     internal async Task EnsureTransactionAsync(DbContext context, CancellationToken cancellationToken)
     {
         EnsureActive();
-        if (isTransactional && !_transactions.ContainsKey(context))
+        if (isTransactional && !_transactions.ContainsKey(context) && context.Database.CurrentTransaction == null)
         {
             var transaction = isolationLevel.HasValue
                 ? await context.Database.BeginTransactionAsync(isolationLevel.Value, cancellationToken)
