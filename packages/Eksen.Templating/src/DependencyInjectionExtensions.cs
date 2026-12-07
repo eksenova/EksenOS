@@ -1,10 +1,9 @@
-﻿using Eksen.Templating.Html;
+using Eksen.Templating.Html;
 using Eksen.Templating.Pdf;
 using RazorLight;
 
 #pragma warning disable IDE0130
 
-// ReSharper disable once CheckNamespace
 namespace Microsoft.Extensions.DependencyInjection;
 
 public static class DependencyInjectionExtensions
@@ -35,6 +34,11 @@ public static class DependencyInjectionExtensions
             var services = builder.Services;
 
             services.AddHttpClient<IHtmlPdfRenderer, GotenbergHtmlPdfRenderer>(httpClient =>
+            {
+                httpClient.BaseAddress = new Uri(baseUrl);
+            });
+
+            services.AddHttpClient<IPdfMerger, GotenbergPdfMerger>(httpClient =>
             {
                 httpClient.BaseAddress = new Uri(baseUrl);
             });

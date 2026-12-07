@@ -153,6 +153,23 @@ public sealed class OrderReceiptPdfFactory(
 
 The returned `byte[]` is a complete PDF — stream it from an endpoint as `application/pdf`, attach it to an email, or persist it. Keep template CSS self-contained (inline styles or a `<style>` block); Gotenberg renders the HTML headless, so external stylesheet paths must be absolutely resolvable.
 
+
+### Paper size and merging
+
+`ConvertAsync(html, HtmlPdfOptions, ct)` takes the paper size, margins, orientation and scale. `HtmlPdfOptions.A4`
+is the default and `HtmlPdfOptions.A5` is 148x210 mm with 4/2/2/2 mm margins. Use `with` to adjust either one:
+
+```csharp
+var pdf = await pdfRenderer.ConvertAsync(html, HtmlPdfOptions.A5 with { Landscape = true }, cancellationToken);
+```
+
+`AddGotenbergPdfRenderer` also registers `IPdfMerger`, which posts the documents to Gotenberg's
+`/forms/pdfengines/merge` endpoint in the given order and returns one PDF. A single document is returned as is.
+
+```csharp
+var merged = await pdfMerger.MergeAsync([invoicesPdf, listPdf], cancellationToken);
+```
+
 ## Errors
 
 Both calls surface their underlying engine's failures rather than swallowing them:
