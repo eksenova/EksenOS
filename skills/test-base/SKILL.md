@@ -229,7 +229,9 @@ pool worker and shares it across every test that leases that worker, instead of 
 
 - the first test on a worker creates the schema (`CreateSchemaAsync`), builds the factory (`CreateFactory`) behind a
   process-wide gate, seeds the baseline once (`SeedBaselineAsync`) and captures a `SqlServerBaselineSnapshot`;
-- every test gets its own `Client` (`CreateClient`);
+- every test gets its own `Client` (`CreateClient`), which sends an `X-Forwarded-For` address unique to the test
+  (`ClientAddress`), so per-client limits such as rate limiting never leak between tests sharing a host; an override
+  calls `base.CreateClient(factory)` to keep it;
 - on dispose the worker is sanitized off the next test's critical path: `QuiesceAsync` settles background work,
   the snapshot restores the changed tables (full wipe and restore as the fallback), and `ResetHostStateAsync`
   clears in-memory state (fakes, caches).

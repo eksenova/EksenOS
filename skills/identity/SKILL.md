@@ -106,6 +106,10 @@ services.AddEksen(eksen => eksen
 
 `AddAspNetCoreSupport<TUser, TRole, TTenant>()` registers `IAuthContext`, the Eksen managers/stores/sign-in/claims-factory, and calls `AddIdentityCore<TUser>().AddRoles<TRole>()` with `RequireUniqueEmail = true`. It maps the standard ASP.NET Core `UserManager<TUser>`, `RoleManager<TRole>`, `SignInManager<TUser>`, `IUserStore<TUser>` and `IRoleStore<TRole>` onto the Eksen implementations, so you inject the familiar types and get tenant-aware behaviour for free.
 
+Passwords are hashed with BCrypt at work factor 10 (`EksenPasswordHashingOptions.WorkFactor`). Test hosts lower it,
+for example `services.Configure<EksenPasswordHashingOptions>(options => options.WorkFactor = 4)`; verification reads
+the cost stored in each hash, so existing hashes keep working.
+
 ## The current user: IAuthContext
 
 `IAuthContext` is the ambient accessor for the authenticated principal. Inject it anywhere you need to know who/which tenant is calling — the ASP.NET Core implementation reads it from the current `HttpContext`'s claims:
