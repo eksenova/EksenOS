@@ -47,6 +47,7 @@ public static class OpenIddictDependencyInjectionExtensions
         services.TryAddScoped<IEksenPrincipalFactory<TUser>, EksenPrincipalFactory<TUser, TTenant>>();
         services.TryAddScoped<IAccountStatusValidator, AllowAllAccountStatusValidator>();
         services.TryAddScoped<IOpenIddictClientSynchronizer, OpenIddictClientSynchronizer>();
+        services.TryAddScoped<IUserTokenRevoker, UserTokenRevoker>();
         services.AddSingleton(new EksenOpenIddictEndpointRegistration(typeof(TUser), typeof(TTenant)));
 
         services.Configure<IdentityOptions>(identityOptions =>
