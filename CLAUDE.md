@@ -49,6 +49,7 @@ down to the Domain at the core — which depends on nothing and has no outward d
 | Application | Multi-resource sagas | `Eksen.DistributedTransactions` | **distributed-transactions** |
 | Application | Authorization | `Eksen.Permissions` (+ `.AspNetCore`, `.EntityFrameworkCore`) | **permissions** |
 | Application | Identity / current user | `Eksen.Identity` (+ `.AspNetCore`, `.EntityFrameworkCore`) | **identity** |
+| Application | Tenant data isolation | `Eksen.MultiTenancy` (+ `.AspNetCore`, `.EntityFrameworkCore`) | **multi-tenancy** |
 | Infrastructure | ORM, repositories, UoW impl | `Eksen.EntityFrameworkCore` (+ `SqlServer`/`Sqlite`) | **entity-framework-core** |
 | Infrastructure | Audit stamping | `Eksen.Auditing` (+ `.AspNetCore`, `.EntityFrameworkCore`) | **auditing** |
 | Infrastructure | Seed data | `Eksen.DataSeeding` | **data-seeding** |

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<Import Project="..\..\..\common.props" />
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.15" />
+	</ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\..\Eksen.Core\src\Eksen.Core.csproj" />
+		<ProjectReference Include="..\..\Eksen.ErrorHandling\src\Eksen.ErrorHandling.csproj" />
+		<ProjectReference Include="..\..\Eksen.Identity\src\Eksen.Identity.csproj" />
+	</ItemGroup>
+	<ItemGroup>
+		<InternalsVisibleTo Include="Eksen.MultiTenancy.Tests" />
+	</ItemGroup>
+</Project>
