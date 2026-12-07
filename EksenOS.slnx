@@ -34,6 +34,7 @@
     <Project
       Path="packages/Eksen.Permissions.EntityFrameworkCore/test/Eksen.Permissions.EntityFrameworkCore.Tests.csproj" />
     <Project Path="packages/Eksen.MultiTenancy/test/Eksen.MultiTenancy.Tests.csproj" />
+    <Project Path="packages/Eksen.BackgroundJobs/test/Eksen.BackgroundJobs.Tests.csproj" />
     <Project Path="packages/Eksen.TestBase/src/Eksen.TestBase.csproj" />
     <Project Path="packages/Eksen.TestBase.AspNetCore/src/Eksen.TestBase.AspNetCore.csproj" />
     <Project Path="packages/Eksen.UnitOfWork/test/Eksen.UnitOfWork.Tests.csproj" />
@@ -116,6 +117,8 @@
   <Project Path="packages/Eksen.Identity.EntityFrameworkCore/src/Eksen.Identity.EntityFrameworkCore.csproj" />
   <Project Path="packages/Eksen.Identity/src/Eksen.Identity.csproj" />
   <Project Path="packages/Eksen.Localization/src/Eksen.Localization.csproj" />
+  <Project Path="packages/Eksen.BackgroundJobs/src/Eksen.BackgroundJobs.csproj" />
+  <Project Path="packages/Eksen.BackgroundJobs.Hangfire/src/Eksen.BackgroundJobs.Hangfire.csproj" />
   <Project Path="packages/Eksen.MultiTenancy/src/Eksen.MultiTenancy.csproj" />
   <Project Path="packages/Eksen.MultiTenancy.AspNetCore/src/Eksen.MultiTenancy.AspNetCore.csproj" />
   <Project Path="packages/Eksen.MultiTenancy.EntityFrameworkCore/src/Eksen.MultiTenancy.EntityFrameworkCore.csproj" />

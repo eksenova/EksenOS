@@ -46,6 +46,7 @@ down to the Domain at the core — which depends on nothing and has no outward d
 | Application | Transaction boundary | `Eksen.UnitOfWork` (+ `.AspNetCore`) | **unit-of-work** |
 | Application | Integration/domain events | `Eksen.EventBus` (+ `InMemory`/`RabbitMq`/`EntityFrameworkCore`/`Dashboard`/`Alerts`) | **event-bus** |
 | Application | Cross-instance mutual exclusion | `Eksen.DistributedLocks` (+ `PostgreSql`/`SqlServer`) | **distributed-locks** |
+| Application | Background and recurring jobs | `Eksen.BackgroundJobs` (+ `.Hangfire`) | **background-jobs** |
 | Application | Multi-resource sagas | `Eksen.DistributedTransactions` | **distributed-transactions** |
 | Application | Authorization | `Eksen.Permissions` (+ `.AspNetCore`, `.EntityFrameworkCore`) | **permissions** |
 | Application | Identity / current user | `Eksen.Identity` (+ `.AspNetCore`, `.EntityFrameworkCore`) | **identity** |
