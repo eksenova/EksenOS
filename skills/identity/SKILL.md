@@ -247,7 +247,7 @@ public sealed class OrderingDbContext(
 }
 ```
 
-`ConfigureEksenUser` maps the id/email/password-hash conversions, the `Tenant` relationship (FK `TenantId`, `DeleteBehavior.Restrict`), and two filtered unique indexes — email is unique **per tenant** for tenant users and globally unique for host users (null `TenantId`). `ConfigureEksenRole` does the same for `Name`, `ConfigureEksenTenant` makes `Name` globally unique. When the user or role entity implements `ISoftDelete`, both indexes also filter on `[IsDeleted] = 0`, so a deleted user's e-mail or a deleted role's name can be used again.
+`ConfigureEksenUser` maps the id/email/password-hash conversions, the `Tenant` relationship (FK `TenantId`, `DeleteBehavior.Restrict`), and two filtered unique indexes: email is unique **per tenant** for tenant users and globally unique for host users (null `TenantId`). `ConfigureEksenRole` does the same for `Name`, `ConfigureEksenTenant` makes `Name` globally unique. When the user or role entity implements `ISoftDelete`, both indexes also filter on `[IsDeleted] = 0`, so a deleted user's e-mail or a deleted role's name can be used again.
 
 ## Errors
 
