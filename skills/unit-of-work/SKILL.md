@@ -136,6 +136,11 @@ IUnitOfWorkScope BeginScope(
 
 Pass `isTransactional: false` for a non-transactional batch where you want changes flushed but not wrapped in a DB transaction. `uow.Current` returns the innermost active scope (or `null`); `BeginScope` nests, so an inner scope must be disposed before the outer one — disposing out of order throws `InvalidOperationException`.
 
+With EF Core, a nested transactional scope that shares a `DbContext` with an outer scope joins the transaction the
+outer scope already opened on that connection. The inner `CommitAsync` saves its changes, and they become permanent
+only when the outer scope commits. An outer rollback undoes them too. A token endpoint or another step that opens its
+own scope inside a request unit of work works this way.
+
 Both `CommitAsync` and `RollbackAsync` dispose the scope when they finish, and `DisposeAsync` is idempotent, so the `await using` + explicit-commit pattern above is safe.
 
 ## The scope contract
