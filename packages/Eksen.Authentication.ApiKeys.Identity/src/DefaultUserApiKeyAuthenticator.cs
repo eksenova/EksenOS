@@ -46,11 +46,13 @@ public class DefaultUserApiKeyAuthenticator<TUser, TTenant>(
             return ApiKeyAuthenticationResult.Fail("User is not active.");
         }
 
-        var principal = BuildClaimsPrincipal(apiKey);
+        var principal = await BuildClaimsPrincipalAsync(apiKey, cancellationToken);
         return ApiKeyAuthenticationResult.Success(principal);
     }
 
-    protected virtual ClaimsPrincipal BuildClaimsPrincipal(EksenUserApiKey<TUser, TTenant> apiKey)
+    protected virtual Task<ClaimsPrincipal> BuildClaimsPrincipalAsync(
+        EksenUserApiKey<TUser, TTenant> apiKey,
+        CancellationToken cancellationToken)
     {
         var user = apiKey.User;
         var claims = new List<Claim>
@@ -71,6 +73,6 @@ public class DefaultUserApiKeyAuthenticator<TUser, TTenant>(
         }
 
         var identity = new ClaimsIdentity(claims, "ApiKey");
-        return new ClaimsPrincipal(identity);
+        return Task.FromResult(new ClaimsPrincipal(identity));
     }
 }
