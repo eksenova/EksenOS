@@ -14,7 +14,7 @@ public sealed class SmartEnumSchemaTransformer : IOpenApiSchemaTransformer
         var schemaClrType = context.JsonPropertyInfo?.AttributeProvider as Type
                             ?? context.JsonPropertyInfo?.PropertyType ?? context.JsonTypeInfo.Type;
 
-        ProcessSchema(schema, schemaClrType);
+        Process(schema, schemaClrType, context.JsonPropertyInfo?.AttributeProvider as MemberInfo, out _, out _, out _);
 
         return Task.CompletedTask;
     }
@@ -33,7 +33,43 @@ public sealed class SmartEnumSchemaTransformer : IOpenApiSchemaTransformer
         out bool isCollection,
         out bool isNullableCollection)
     {
+        Process(schema, schemaClrType, member: null, out isNullable, out isCollection, out isNullableCollection);
+    }
+
+    public static void ProcessSchema(
+        OpenApiSchema schema,
+        MemberInfo member)
+    {
+        var memberType = member switch
+        {
+            PropertyInfo property => property.PropertyType,
+            FieldInfo field => field.FieldType,
+            _ => throw new ArgumentException($"{member.MemberType} is not a property or a field.", nameof(member))
+        };
+
+        Process(schema, memberType, member, out _, out _, out _);
+    }
+
+    private static void Process(
+        OpenApiSchema schema,
+        Type schemaClrType,
+        MemberInfo? member,
+        out bool isNullable,
+        out bool isCollection,
+        out bool isNullableCollection)
+    {
         schemaClrType = TypeHelper.GetUnderlyingType(schemaClrType, out isNullable, out isCollection, out isNullableCollection);
+
+        var (memberIsNullable, elementIsNullable) = ReadNullableAnnotations(member);
+        if (isCollection)
+        {
+            isNullable |= elementIsNullable;
+            isNullableCollection |= memberIsNullable;
+        }
+        else
+        {
+            isNullable |= memberIsNullable;
+        }
 
         if (schemaClrType is not { IsEnumeration: true })
         {
@@ -48,20 +84,12 @@ public sealed class SmartEnumSchemaTransformer : IOpenApiSchemaTransformer
                 var clrMember = schemaClrType.GetProperty(propertyName, bindingFlags)
                                 ?? (MemberInfo?)schemaClrType.GetField(propertyName, bindingFlags);
 
-                if (clrMember is FieldInfo fieldInfo)
-                {
-                    schemaClrType = fieldInfo.FieldType;
-                }
-                else if (clrMember is PropertyInfo propertyInfo)
-                {
-                    schemaClrType = propertyInfo.PropertyType;
-                }
-                else
+                if (clrMember is not (FieldInfo or PropertyInfo))
                 {
                     continue;
                 }
 
-                ProcessSchema((OpenApiSchema)properties[propertyName], schemaClrType);
+                ProcessSchema((OpenApiSchema)properties[propertyName], clrMember);
             }
 
             return;
@@ -69,8 +97,9 @@ public sealed class SmartEnumSchemaTransformer : IOpenApiSchemaTransformer
 
         if (isCollection)
         {
+            var collectionAcceptsNull = isNullableCollection || AcceptsNull(schema);
             schema.Type = JsonSchemaType.Array;
-            if (isNullableCollection)
+            if (collectionAcceptsNull)
             {
                 schema.Type |= JsonSchemaType.Null;
             }
@@ -85,11 +114,33 @@ public sealed class SmartEnumSchemaTransformer : IOpenApiSchemaTransformer
         }
     }
 
+    private static (bool Member, bool Element) ReadNullableAnnotations(MemberInfo? member)
+    {
+        var context = new NullabilityInfoContext();
+        var info = member switch
+        {
+            PropertyInfo property => context.Create(property),
+            FieldInfo field => context.Create(field),
+            _ => null
+        };
+
+        if (info == null)
+        {
+            return (false, false);
+        }
+
+        var element = info.ElementType
+                      ?? (info.GenericTypeArguments.Length == 1 ? info.GenericTypeArguments[0] : null);
+
+        return (info.ReadState == NullabilityState.Nullable, element?.ReadState == NullabilityState.Nullable);
+    }
+
     private static void SetElementSchema(OpenApiSchema elementSchema, Type elementType, bool isNullable)
     {
+        var acceptsNull = isNullable || AcceptsNull(elementSchema);
         elementSchema.Type = JsonSchemaType.String;
 
-        if (isNullable)
+        if (acceptsNull)
         {
             elementSchema.Type |= JsonSchemaType.Null;
         }
@@ -127,6 +178,11 @@ public sealed class SmartEnumSchemaTransformer : IOpenApiSchemaTransformer
         {
             elementSchema.Enum.Add(JsonValue.Create(code)!);
         }
+    }
+
+    private static bool AcceptsNull(OpenApiSchema schema)
+    {
+        return schema.Type is { } type && type.HasFlag(JsonSchemaType.Null);
     }
 
     private static bool IsNarrowedTo(IList<JsonNode>? existing, ICollection<string> codes)

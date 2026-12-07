@@ -1,4 +1,4 @@
-using Eksen.SmartEnums;
+﻿using Eksen.SmartEnums;
 
 namespace Eksen.SmartEnums.OpenApi.Tests.Fakes;
 
@@ -16,6 +16,13 @@ public class ModelWithEnum
     public TestColor? Color { get; set; }
     public string? Name { get; set; }
 }
+
+public sealed record PaintDto(
+    string Name,
+    TestColor Primary,
+    TestColor? Accent,
+    List<TestColor?> Layers,
+    List<TestColor>? Palette);
 
 public class ModelWithEnumList
 {
