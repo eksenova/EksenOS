@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using Eksen.TestBase.SqlServer;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Xunit;
@@ -8,6 +8,8 @@ namespace Eksen.TestBase.AspNetCore.SqlServer;
 public abstract class EksenSharedHostWebTestBase<TProgram>(SqlServerWorkerPool pool) : IAsyncLifetime
     where TProgram : class
 {
+    private static int _clientAddressCounter;
+
     private static readonly SemaphoreSlim HostBootGate = new(initialCount: 1, maxCount: 1);
 
     private static readonly ConcurrentDictionary<string, Lazy<Task<SharedHost>>> Hosts = new();
@@ -67,9 +69,19 @@ public abstract class EksenSharedHostWebTestBase<TProgram>(SqlServerWorkerPool p
         return Task.CompletedTask;
     }
 
+    protected string ClientAddress { get; } = NextClientAddress();
+
     protected virtual HttpClient CreateClient(WebApplicationFactory<TProgram> factory)
     {
-        return factory.CreateClient();
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.TryAddWithoutValidation("X-Forwarded-For", ClientAddress);
+        return client;
+    }
+
+    public static string NextClientAddress()
+    {
+        var number = (uint)Interlocked.Increment(ref _clientAddressCounter);
+        return $"10.{(number >> 16) & 0xFF}.{(number >> 8) & 0xFF}.{number & 0xFF}";
     }
 
     public virtual async ValueTask InitializeAsync()
