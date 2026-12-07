@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using Eksen.ErrorHandling;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -104,5 +104,29 @@ public sealed class OpenIddictTests
 
         await middleware.InvokeAsync(context);
         Assert.True(nextCalled);
+    }
+
+    private sealed class DictionaryFormatter(Dictionary<string, string> messages) : IErrorFormatter
+    {
+        public string FormatError(IErrorData errorData)
+        {
+            return messages.GetValueOrDefault(errorData.Descriptor.Code, "Errors." + errorData.Descriptor.Code);
+        }
+    }
+
+    [Theory]
+    [InlineData(true, "E-posta adresi ya da parola hatalı.")]
+    [InlineData(false, "The e-mail address or password is incorrect.")]
+    public void Token_Errors_Use_The_Host_Translation_And_Fall_Back_To_English(bool translated, string expected)
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<IErrorFormatter>(new DictionaryFormatter(translated
+            ? new Dictionary<string, string> { [OpenIddictErrors.InvalidCredentials.Code] = "E-posta adresi ya da parola hatalı." }
+            : []));
+        using var provider = services.BuildServiceProvider();
+
+        var description = TokenResponses.Describe(provider, OpenIddictErrors.InvalidCredentials.Raise());
+
+        Assert.Equal(expected, description);
     }
 }

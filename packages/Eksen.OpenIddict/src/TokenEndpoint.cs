@@ -1,4 +1,5 @@
 ﻿using System.Security.Claims;
+using Eksen.ErrorHandling;
 using Eksen.Identity.Claims;
 using Eksen.Identity.Tenants;
 using Eksen.Identity.Users;
@@ -56,13 +57,13 @@ internal sealed class TokenEndpoint<TUser, TTenant>
             var result = await customHandler.HandleAsync(request, httpContext, cancellationToken);
             if (result.Principal == null)
             {
-                return Forbid(result.Error ?? Errors.InvalidGrant, result.ErrorDescription ?? "The grant was rejected.");
+                return TokenResponses.Forbid(result.Error ?? Errors.InvalidGrant, result.ErrorDescription ?? "The grant was rejected.");
             }
 
             return await SignInAsync(result.Principal, services, cancellationToken);
         }
 
-        return Forbid(Errors.UnsupportedGrantType, "The grant type is not supported.");
+        return TokenResponses.Forbid(Errors.UnsupportedGrantType, "The grant type is not supported.");
     }
 
     private static async Task<IResult> HandlePasswordAsync(
@@ -79,15 +80,15 @@ internal sealed class TokenEndpoint<TUser, TTenant>
 
         if (user == null)
         {
-            return Forbid(Errors.InvalidGrant, "The e-mail address or password is incorrect.");
+            return TokenResponses.Reject(services, OpenIddictErrors.InvalidCredentials.Raise());
         }
 
         var check = await signInManager.CheckPasswordSignInAsync(user, request.Password ?? string.Empty, lockoutOnFailure: true);
         if (!check.Succeeded)
         {
-            return Forbid(Errors.InvalidGrant, check.IsLockedOut
-                ? "The account is temporarily locked."
-                : "The e-mail address or password is incorrect.");
+            return TokenResponses.Reject(services, check.IsLockedOut
+                ? OpenIddictErrors.AccountLockedOut.Raise()
+                : OpenIddictErrors.InvalidCredentials.Raise());
         }
 
         var principal = await services.GetRequiredService<IEksenPrincipalFactory<TUser>>()
@@ -106,7 +107,7 @@ internal sealed class TokenEndpoint<TUser, TTenant>
         var previous = authentication.Principal;
         if (previous == null)
         {
-            return Forbid(Errors.InvalidGrant, "The refresh token is no longer valid.");
+            return TokenResponses.Reject(services, OpenIddictErrors.RefreshTokenInvalid.Raise());
         }
 
         var subject = global::OpenIddict.Abstractions.OpenIddictExtensions.GetClaim(previous, Claims.Subject);
@@ -114,7 +115,7 @@ internal sealed class TokenEndpoint<TUser, TTenant>
         var user = subject == null ? null : await userManager.FindByIdAsync(subject);
         if (user == null)
         {
-            return Forbid(Errors.InvalidGrant, "The refresh token is no longer valid.");
+            return TokenResponses.Reject(services, OpenIddictErrors.RefreshTokenInvalid.Raise());
         }
 
         var principal = await services.GetRequiredService<IEksenPrincipalFactory<TUser>>()
@@ -174,10 +175,26 @@ internal sealed class TokenEndpoint<TUser, TTenant>
         var status = await services.GetRequiredService<IAccountStatusValidator>().ValidateAsync(principal, cancellationToken);
         if (!status.IsAllowed)
         {
-            return Forbid(Errors.InvalidGrant, status.Error?.Descriptor.Code ?? "The account cannot sign in.");
+            return TokenResponses.Reject(services, (IErrorData?)status.Error ?? OpenIddictErrors.AccountCannotSignIn.Raise());
         }
 
         return Results.SignIn(principal, authenticationScheme: OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+    }
+}
+
+internal static class TokenResponses
+{
+    internal static IResult Reject(IServiceProvider services, IErrorData error)
+    {
+        return Forbid(Errors.InvalidGrant, Describe(services, error));
+    }
+
+    internal static string Describe(IServiceProvider services, IErrorData error)
+    {
+        var code = error.Descriptor.Code;
+        var fallback = OpenIddictErrors.Fallbacks.GetValueOrDefault(code, code);
+        var message = services.GetService<IErrorFormatter>()?.FormatError(error);
+        return string.IsNullOrWhiteSpace(message) || message.Contains(code, StringComparison.Ordinal) ? fallback : message;
     }
 
     internal static IResult Forbid(string error, string description)
