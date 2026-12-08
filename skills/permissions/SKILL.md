@@ -222,6 +222,13 @@ public sealed class GrantOrderPermissionHandler(IPermissionCache cache)
 
 `IPermissionCache` also offers `InvalidateForCurrentUserAsync`, `InvalidateForUserIdsAsync(...)`, and `InvalidateForPermissionDefinitionsAsync()` (call the last after changing the defined permission set).
 
+## Scope limits
+
+`PermissionChecker` asks `IPermissionScopeLimiter` before it grants a check for the current user. The default
+(`UnrestrictedPermissionScopeLimiter`) limits nothing. `Eksen.OpenIddict` replaces it so a token that carries
+permission scopes reaches only their permissions (see the **openiddict** skill). Register your own limiter to cap
+another kind of credential; return `null` for "no limit" and a set of permission names otherwise.
+
 ## Errors
 
 `PermissionName` validation raises `PermissionErrors.EmptyPermissionName` and `PermissionErrors.PermissionNameOverflow`, both `ErrorType.Validation`. With `Eksen.ErrorHandling.AspNetCore` registered, the `EksenExceptionHandler` maps these to **HTTP 400** (see the error-handling skill). A failed `[Authorize]` permission policy yields **403** through the standard ASP.NET Core authorization pipeline. When you gate inside a handler with `IPermissionChecker`, raise `CommonErrors.Unauthorized` (`ErrorType.Authorization`), which the handler maps to **HTTP 401**.

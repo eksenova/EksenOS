@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using Eksen.Identity;
 using Eksen.Identity.Tenants;
@@ -25,7 +25,8 @@ public sealed class PermissionChecker<TUser, TTenant>(
     IEksenUserRepository<TUser, TTenant> userRepository,
     IOptions<EksenPermissionOptions> permissionOptions,
     IAuthContext authContext,
-    IMeterFactory? meterFactory
+    IMeterFactory? meterFactory,
+    IPermissionScopeLimiter scopeLimiter
 ) : IPermissionChecker
     where TUser : class, IEksenUser<TTenant>
     where TTenant : class, IEksenTenant
@@ -37,7 +38,17 @@ public sealed class PermissionChecker<TUser, TTenant>(
         IEksenUserRepository<TUser, TTenant> userRepository,
         IOptions<EksenPermissionOptions> permissionOptions,
         IAuthContext authContext)
-        : this(permissionCache, userRepository, permissionOptions, authContext, meterFactory: null)
+        : this(permissionCache, userRepository, permissionOptions, authContext, meterFactory: null, UnrestrictedPermissionScopeLimiter.Instance)
+    {
+    }
+
+    public PermissionChecker(
+        IPermissionCache permissionCache,
+        IEksenUserRepository<TUser, TTenant> userRepository,
+        IOptions<EksenPermissionOptions> permissionOptions,
+        IAuthContext authContext,
+        IMeterFactory? meterFactory)
+        : this(permissionCache, userRepository, permissionOptions, authContext, meterFactory, UnrestrictedPermissionScopeLimiter.Instance)
     {
     }
 
@@ -84,6 +95,12 @@ public sealed class PermissionChecker<TUser, TTenant>(
 
         var grantedPermissions = await permissionCache.GetPermissionsForCurrentUserAsync();
         if (!permissionNames.All(grantedPermissions.Contains))
+        {
+            return false;
+        }
+
+        var scopeAllowed = await scopeLimiter.GetAllowedPermissionsAsync();
+        if (scopeAllowed != null && !permissionNames.All(scopeAllowed.Contains))
         {
             return false;
         }

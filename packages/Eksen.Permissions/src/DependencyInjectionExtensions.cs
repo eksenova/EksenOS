@@ -1,11 +1,13 @@
-using System.Diagnostics.Metrics;
+﻿using System.Diagnostics.Metrics;
 using Eksen.Identity.Roles;
 using Eksen.Identity.Tenants;
 using Eksen.Identity.Users;
 using Eksen.Permissions;
 using Eksen.Permissions.Caching;
 using Eksen.Telemetry;
+using Eksen.Identity;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 
 #pragma warning disable IDE0130
 
@@ -36,7 +38,14 @@ public static class DependencyInjectionExtensions
         services.TryAddScoped(provider => new Lazy<IPermissionStore>(provider.GetRequiredService<IPermissionStore>));
         services.TryAddScoped<IPermissionCache, DistributedPermissionCache>();
         services.TryAddScoped<IPermissionStore, PermissionStore<TUser, TRole, TTenant>>();
-        services.TryAddScoped<IPermissionChecker, PermissionChecker<TUser, TTenant>>();
+        services.TryAddSingleton<IPermissionScopeLimiter>(UnrestrictedPermissionScopeLimiter.Instance);
+        services.TryAddScoped<IPermissionChecker>(provider => new PermissionChecker<TUser, TTenant>(
+            provider.GetRequiredService<IPermissionCache>(),
+            provider.GetRequiredService<IEksenUserRepository<TUser, TTenant>>(),
+            provider.GetRequiredService<IOptions<EksenPermissionOptions>>(),
+            provider.GetRequiredService<IAuthContext>(),
+            provider.GetService<IMeterFactory>(),
+            provider.GetRequiredService<IPermissionScopeLimiter>()));
         services.AddEksenTelemetrySource(EksenTelemetry.Permissions);
         services.AddEksenTelemetryMeter(EksenTelemetry.Permissions);
 
