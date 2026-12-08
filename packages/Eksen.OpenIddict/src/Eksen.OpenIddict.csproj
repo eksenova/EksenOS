@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 	<Import Project="..\..\..\common.props" />
 	<ItemGroup>
 		<FrameworkReference Include="Microsoft.AspNetCore.App" />
@@ -8,6 +8,7 @@
 	</ItemGroup>
 	<ItemGroup>
 		<ProjectReference Include="..\..\Eksen.Identity.AspNetCore\src\Eksen.Identity.AspNetCore.csproj" />
+		<ProjectReference Include="..\..\Eksen.Permissions\src\Eksen.Permissions.csproj" />
 	</ItemGroup>
 	<ItemGroup>
 		<InternalsVisibleTo Include="Eksen.OpenIddict.Tests" />

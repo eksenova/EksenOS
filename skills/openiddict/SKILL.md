@@ -77,3 +77,58 @@ response. Cache inside the validator. It runs on every request.
 
 Every claim goes to the access token except the security stamp. Name and subject also go to the identity token,
 e-mail with the `email` scope, roles with `roles`, tenant and impersonation claims with `profile`.
+
+## Authorization code with PKCE and the login page
+
+`AllowAuthorizationCodeFlow` (on by default) adds the authorize endpoint (`AuthorizationEndpoint`, default
+`/connect/authorize`) with PKCE required, and a server-rendered login page (`Login.Path`, default `/connect/login`).
+The page signs the user in with a cookie (`EksenOpenIddictDefaults.LoginScheme`); the authorize endpoint then issues
+the code. Brand it through `options.Login` (`ProductName`, `LogoUrl`, `FaviconUrl`, `AccentColor`, `Texts` per
+culture, Turkish and English built in). It validates the antiforgery token, locks out after failed attempts, runs
+`IAccountStatusValidator`, and only ever returns to the authorize endpoint. `prompt=login` forces a new sign-in and
+`prompt=none` answers `login_required`. The end-session endpoint also clears the login cookie. The cookie stores the
+user's security stamp (or, when the user store has none, a digest of the password hash), so a password change ends
+the login session at the next authorize request.
+
+```csharp
+options.AuthorizationEndpoint = "/connect/authorize";
+options.Login.ProductName = "Marketplace";
+options.Clients.Add(new EksenOpenIddictClient
+{
+    ClientId = "docs",
+    DisplayName = "API reference",
+    AllowAuthorizationCodeFlow = true,
+    AllowRefreshTokenFlow = true,
+    RedirectUris = ["https://api.marketplace.example/scalar/"],
+    Scopes = ["openid", "offline_access"],
+    IncludePermissionScopes = true,
+    RequirePermissionScopes = true
+});
+```
+
+A client with `AllowAuthorizationCodeFlow` gets the authorization endpoint, the code response type, the PKCE
+requirement and implicit consent.
+
+## Permission scopes
+
+`EksenPermissionScopes.FromPermissionGroups(permissionNames, describeGroup)` turns each permission group
+(`Orders.Get`, `Orders.Create` share the group `Orders`) into a scope with all its permissions (`orders`) and, when
+the group has read actions (`Get*`, `View*`, `List*`, `Export*`), a read scope (`orders.read`). A group named like a
+standard scope gets `.all` (`roles.all`). Add them to `options.PermissionScopes`: they are registered with the
+server, synchronised to the scope store with their display names, and granted to clients with
+`IncludePermissionScopes`.
+
+The package replaces `IPermissionScopeLimiter` (from `Eksen.Permissions`): a token that carries permission scopes
+reaches only the union of their permissions, on top of the user's own. A token without any keeps all of the user's
+permissions, unless its client sets `RequirePermissionScopes`, which then gets none.
+
+A custom grant that turns a caller token into a new one (impersonation, token exchange) must not widen it:
+check the caller's limits with `OpenIddictPermissionScopeLimiter.Resolve(callerPrincipal, options)` (null means
+unrestricted), issue the token to the caller token's own `client_id`, and give it the caller token's scopes.
+
+## OpenAPI
+
+`Eksen.OpenIddict.OpenApi` adds, with `openIddict.AddOpenApiSupport(...)` on the builder callback, the `OAuth2`
+security scheme (authorization code only, every scope described, `x-default-scopes` from `DefaultClientId`), a
+`Bearer` scheme, and the `/connect` endpoints with the grant types listed in `DocumentedGrantTypes`. Operations get
+these schemes through the `Eksen.OpenApi` security layer when OpenIddict validation can authenticate them.

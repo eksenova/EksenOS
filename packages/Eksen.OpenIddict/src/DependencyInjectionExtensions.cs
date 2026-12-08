@@ -48,6 +48,10 @@ public static class OpenIddictDependencyInjectionExtensions
         services.TryAddScoped<IAccountStatusValidator, AllowAllAccountStatusValidator>();
         services.TryAddScoped<IOpenIddictClientSynchronizer, OpenIddictClientSynchronizer>();
         services.TryAddScoped<IUserTokenRevoker, UserTokenRevoker>();
+        services.AddHttpContextAccessor();
+        services.AddAntiforgery();
+        services.RemoveAll<Eksen.Permissions.IPermissionScopeLimiter>();
+        services.AddScoped<Eksen.Permissions.IPermissionScopeLimiter, OpenIddictPermissionScopeLimiter>();
         services.AddSingleton(new EksenOpenIddictEndpointRegistration(typeof(TUser), typeof(TTenant)));
 
         services.Configure<IdentityOptions>(identityOptions =>
@@ -65,6 +69,7 @@ public static class OpenIddictDependencyInjectionExtensions
         openIddict.AddServer(server =>
         {
             server.SetTokenEndpointUris(options.TokenEndpoint)
+                .SetAuthorizationEndpointUris(options.AuthorizationEndpoint)
                 .SetRevocationEndpointUris(options.RevocationEndpoint)
                 .SetEndSessionEndpointUris(options.EndSessionEndpoint);
 
@@ -88,12 +93,18 @@ public static class OpenIddictDependencyInjectionExtensions
                 server.AllowClientCredentialsFlow();
             }
 
+            if (options.AllowAuthorizationCodeFlow)
+            {
+                server.AllowAuthorizationCodeFlow();
+                server.RequireProofKeyForCodeExchange();
+            }
+
             foreach (var grantType in options.Clients.SelectMany(client => client.CustomGrantTypes).Distinct())
             {
                 server.AllowCustomFlow(grantType);
             }
 
-            server.RegisterScopes(options.Scopes.ToArray());
+            server.RegisterScopes(options.AllScopes.ToArray());
             server.SetAccessTokenLifetime(options.AccessTokenLifetime);
             server.SetRefreshTokenLifetime(options.RefreshTokenLifetime);
             server.SetRefreshTokenReuseLeeway(options.RefreshTokenReuseLeeway);
@@ -119,6 +130,7 @@ public static class OpenIddictDependencyInjectionExtensions
 
             server.UseAspNetCore()
                 .EnableTokenEndpointPassthrough()
+                .EnableAuthorizationEndpointPassthrough()
                 .EnableEndSessionEndpointPassthrough()
                 .DisableTransportSecurityRequirement();
         });
@@ -130,7 +142,17 @@ public static class OpenIddictDependencyInjectionExtensions
             validation.EnableTokenEntryValidation();
         });
 
-        services.AddAuthentication(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme);
+        services.AddAuthentication(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme)
+            .AddCookie(EksenOpenIddictDefaults.LoginScheme, cookie =>
+            {
+                cookie.Cookie.Name = options.Login.CookieName;
+                cookie.Cookie.HttpOnly = true;
+                cookie.Cookie.SameSite = SameSiteMode.Lax;
+                cookie.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+                cookie.ExpireTimeSpan = options.Login.SessionLifetime;
+                cookie.SlidingExpiration = true;
+                cookie.LoginPath = options.Login.Path;
+            });
 
         configureAction?.Invoke(new EksenOpenIddictBuilder(builder, core));
 
@@ -164,9 +186,40 @@ public static class OpenIddictDependencyInjectionExtensions
             endpointType.GetMethod("HandleAsync")!);
 
         endpoints.MapPost(options.TokenEndpoint, handle).ExcludeFromDescription().AllowAnonymous();
-        endpoints.MapPost(options.EndSessionEndpoint, EndSessionEndpoint.Handle).ExcludeFromDescription().AllowAnonymous();
+        endpoints.MapMethods(options.EndSessionEndpoint, [HttpMethods.Get, HttpMethods.Post], (Func<HttpContext, Task<IResult>>)EndSessionEndpoint.HandleAsync)
+            .ExcludeFromDescription()
+            .AllowAnonymous();
+
+        if (options.AllowAuthorizationCodeFlow)
+        {
+            endpoints.MapMethods(
+                    options.AuthorizationEndpoint,
+                    [HttpMethods.Get, HttpMethods.Post],
+                    Bind(typeof(AuthorizeEndpoint<,>), registration, "HandleAsync"))
+                .ExcludeFromDescription()
+                .AllowAnonymous();
+            endpoints.MapGet(options.Login.Path, BindSync(typeof(LoginEndpoint<,>), registration, "Show"))
+                .ExcludeFromDescription()
+                .AllowAnonymous();
+            endpoints.MapPost(options.Login.Path, Bind(typeof(LoginEndpoint<,>), registration, "SubmitAsync"))
+                .ExcludeFromDescription()
+                .AllowAnonymous()
+                .DisableAntiforgery();
+        }
 
         return endpoints;
+    }
+
+    private static Func<HttpContext, Task<IResult>> Bind(Type openType, EksenOpenIddictEndpointRegistration registration, string method)
+    {
+        var type = openType.MakeGenericType(registration.UserType, registration.TenantType);
+        return (Func<HttpContext, Task<IResult>>)Delegate.CreateDelegate(typeof(Func<HttpContext, Task<IResult>>), type.GetMethod(method)!);
+    }
+
+    private static Func<HttpContext, IResult> BindSync(Type openType, EksenOpenIddictEndpointRegistration registration, string method)
+    {
+        var type = openType.MakeGenericType(registration.UserType, registration.TenantType);
+        return (Func<HttpContext, IResult>)Delegate.CreateDelegate(typeof(Func<HttpContext, IResult>), type.GetMethod(method)!);
     }
 
     private static X509Certificate2 LoadCertificate(string? base64, string? password)

@@ -40,7 +40,7 @@ internal sealed class TokenEndpoint<TUser, TTenant>
             return await HandlePasswordAsync(request, services, cancellationToken);
         }
 
-        if (request.IsRefreshTokenGrantType())
+        if (request.IsRefreshTokenGrantType() || request.IsAuthorizationCodeGrantType())
         {
             return await HandleRefreshAsync(httpContext, request, services, cancellationToken);
         }
@@ -206,13 +206,5 @@ internal static class TokenResponses
         });
 
         return Results.Forbid(properties, [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
-    }
-}
-
-internal static class EndSessionEndpoint
-{
-    public static IResult Handle()
-    {
-        return Results.SignOut(authenticationSchemes: [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
     }
 }

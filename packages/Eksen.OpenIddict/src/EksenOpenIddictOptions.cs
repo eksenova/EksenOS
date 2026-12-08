@@ -1,4 +1,4 @@
-using Eksen.Core;
+﻿using Eksen.Core;
 
 namespace Eksen.OpenIddict;
 
@@ -46,6 +46,10 @@ public sealed class EksenOpenIddictOptions
 
     public bool AllowRefreshTokenFlow { get; set; } = true;
 
+    public bool AllowAuthorizationCodeFlow { get; set; } = true;
+
+    public string AuthorizationEndpoint { get; set; } = "/connect/authorize";
+
     public string TokenEndpoint { get; set; } = "/connect/token";
 
     public string RevocationEndpoint { get; set; } = "/connect/revoke";
@@ -55,6 +59,15 @@ public sealed class EksenOpenIddictOptions
     public List<string> Scopes { get; set; } = ["openid", "offline_access", "profile", "email", "roles"];
 
     public List<EksenOpenIddictClient> Clients { get; set; } = [];
+
+    public List<EksenPermissionScope> PermissionScopes { get; set; } = [];
+
+    public EksenOpenIddictLoginOptions Login { get; } = new();
+
+    public IEnumerable<string> AllScopes
+    {
+        get { return Scopes.Concat(PermissionScopes.Select(x => x.Name)).Distinct(StringComparer.Ordinal); }
+    }
 }
 
 public sealed class EksenOpenIddictClient
@@ -71,7 +84,17 @@ public sealed class EksenOpenIddictClient
 
     public bool AllowClientCredentialsFlow { get; set; }
 
+    public bool AllowAuthorizationCodeFlow { get; set; }
+
+    public List<string> RedirectUris { get; set; } = [];
+
+    public List<string> PostLogoutRedirectUris { get; set; } = [];
+
     public List<string> CustomGrantTypes { get; set; } = [];
 
     public List<string> Scopes { get; set; } = [];
+
+    public bool IncludePermissionScopes { get; set; }
+
+    public bool RequirePermissionScopes { get; set; }
 }
