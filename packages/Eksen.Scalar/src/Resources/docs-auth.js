@@ -397,20 +397,20 @@
       '#eks-docs-auth-overlay[hidden]{display:none;}' +
       '#eks-docs-auth-overlay .eks-card{width:100%;max-width:420px;overflow:hidden;background:var(--scalar-background-1,#fff);' +
       'border:1px solid var(--scalar-border-color,#e0e0e0);border-radius:var(--scalar-radius-xl,var(--scalar-radius-lg,12px));}' +
-      '#eks-docs-auth-overlay .eks-card-brand{display:flex;align-items:center;min-height:56px;padding:0 24px;background:var(--eks-brand-background,var(--scalar-color-accent,#5e35b1));}' +
+      '#eks-docs-auth-overlay .eks-card-brand{display:flex;align-items:center;min-height:56px;padding:0 24px;background:var(--eks-brand-background,var(--scalar-background-1,#fff));border-bottom:1px solid var(--scalar-border-color,#d9dce1);}' +
       '#eks-docs-auth-overlay .eks-card-brand img{display:block;height:26px;width:auto;}' +
       '#eks-docs-auth-overlay .eks-card-body{display:flex;flex-direction:column;gap:12px;padding:24px;}' +
-      '#eks-docs-auth-overlay .eks-eyebrow{margin:0;font-size:var(--scalar-small,13px);font-weight:var(--scalar-semibold,600);color:var(--scalar-color-accent,#5e35b1);}' +
+      '#eks-docs-auth-overlay .eks-eyebrow{margin:0;font-size:var(--scalar-small,13px);font-weight:var(--scalar-semibold,600);color:var(--scalar-color-accent,#1f3f73);}' +
       '#eks-docs-auth-overlay .eks-title{margin:0;font:var(--scalar-bold,700) var(--scalar-heading-2,26px)/1.15 var(--eks-display-font,var(--scalar-font,system-ui,sans-serif));}' +
       '#eks-docs-auth-overlay .eks-subtitle{margin:0;color:var(--scalar-color-2,#616161);}' +
       '#eks-docs-auth-overlay .eks-hint{margin:0;font-size:var(--scalar-small,13px);color:var(--scalar-color-2,#616161);}' +
       '#eks-docs-auth-overlay .eks-err{margin:0;padding:10px 12px;border:1px solid var(--scalar-color-red,#d50000);border-radius:var(--scalar-radius,6px);' +
       'background:var(--scalar-background-danger,#ffebee);color:var(--scalar-color-red,#b71c1c);font-size:var(--scalar-small,13px);}' +
       '#eks-docs-auth-overlay .eks-submit{min-height:44px;margin-top:4px;padding:0 20px;border:1px solid transparent;border-radius:var(--scalar-radius,6px);cursor:pointer;' +
-      'background:var(--scalar-button-1,var(--scalar-color-accent,#5e35b1));color:var(--scalar-button-1-color,#fff);' +
+      'background:var(--eks-button-background,var(--scalar-color-accent,#1f3f73));color:#fff;' +
       'font:var(--scalar-semibold,600) 16px/1.2 var(--scalar-font,system-ui,sans-serif);}' +
-      '#eks-docs-auth-overlay .eks-submit:hover{background:var(--scalar-button-1-hover,#512da8);}' +
-      '#eks-docs-auth-overlay .eks-submit:focus-visible{outline:2px solid var(--scalar-color-accent,#5e35b1);outline-offset:2px;}' +
+      '#eks-docs-auth-overlay .eks-submit:hover{filter:brightness(0.92);}' +
+      '#eks-docs-auth-overlay .eks-submit:focus-visible{outline:2px solid var(--scalar-color-accent,#1f3f73);outline-offset:2px;}' +
       '#eks-docs-auth-overlay .eks-submit:disabled{cursor:progress;opacity:.7;}';
     document.head.appendChild(style);
 

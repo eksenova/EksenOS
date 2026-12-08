@@ -20,7 +20,9 @@
     '#eks-dock .eks-link{border:0;background:transparent;padding:4px 0;cursor:pointer;font:inherit;font-weight:var(--scalar-semibold,600);' +
     'color:var(--scalar-color-accent,#5e35b1);text-decoration:underline;text-underline-offset:2px;}' +
     '#eks-dock .eks-chip[data-tone="warning"] .eks-link{color:inherit;}' +
+    'body:has(#eks-scalar-footer) #eks-dock{bottom:52px;}' +
     '@media (max-width:640px){#eks-dock{left:12px;right:12px;bottom:12px;max-width:none;flex-direction:column;align-items:stretch;}' +
+    'body:has(#eks-scalar-footer) #eks-dock{bottom:48px;}' +
     '#eks-dock .eks-chip{width:100%;min-height:44px;justify-content:space-between;}#eks-dock .eks-chip-label{max-width:none;}' +
     'body:has(#eks-dock .eks-chip){padding-bottom:calc(var(--eks-dock-height,0px) + 24px);}}';
 

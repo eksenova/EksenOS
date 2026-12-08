@@ -223,6 +223,38 @@ public async Task Plain_Reference_Injects_Nothing()
 
 The config-global markers are: `__eksenScalarLogoConfig`, `__eksenScalarAutofillLoaded`, `__eksenScalarTokenBodyConfig`, `__eksenScalarImpersonationConfig`, `__eksenScalarInternalAuthConfig`. Enabling one plugin must not inject the others, and repeated requests render an identical page (the global is assigned exactly once).
 
+## Preset, OAuth2 and the extra plugins
+
+```csharp
+app.MapEksenScalarRootRedirect();                       // GET / -> /scalar
+app.MapScalarApiReference("/scalar", scalar => scalar
+    .WithTitle("Marketplace API")
+    .WithEksenDefaults(defaults => defaults.FaviconUrl = "/assets/favicon.svg")
+    .WithEksenOAuth2(oauth =>
+    {
+        oauth.ClientId = "docs";
+        oauth.RedirectUri = "https://api.marketplace.example/scalar/";
+        oauth.SelectedScopes.Add("openid");
+        oauth.SelectedScopes.Add("orders");
+    })
+    .WithEksenSidebarLabelsPlugin(new Dictionary<string, string> { ["Introduction"] = "Overview" })
+    .WithEksenCodeTabsPlugin());
+```
+
+- `WithEksenDefaults` turns on persistent authentication, operation ids, expanded responses, path titles, method
+  sorting and JSON download, and hides the client button ("Open API Client"), developer tools, the agent, MCP and
+  telemetry.
+- `WithEksenOAuth2` configures the authorization code flow with PKCE (SHA-256) for the `OAuth2` scheme: client id,
+  redirect URI, preselected scopes, and the scheme as the preferred one. Register the redirect URI on the OpenIddict
+  client (see the **openiddict** skill). It adds no password or client credentials flow.
+- `WithEksenSidebarLabelsPlugin` renames sidebar texts Scalar renders in English.
+- `WithEksenCodeTabsPlugin` turns `.eks-code-tabs` containers of two or more `<pre>` blocks in markdown (tag
+  descriptions, guide sections) into tabs.
+- `WithEksenImpersonationPlugin` takes `EndEndpoint`: when set, returning from impersonation posts to it with the
+  impersonated token so the server can close its session. Leave `HostClaim` null when the subjects endpoint alone
+  decides who may impersonate.
+- `WithEksenProfileAccessPlugin` is the password wall of an API profile page (see the **api-docs** skill).
+
 ## Checklist
 
 - [ ] Map the reference with `app.MapScalarApiReference("/scalar", scalar => …)` — there is no `AddEksen` registration for this package.

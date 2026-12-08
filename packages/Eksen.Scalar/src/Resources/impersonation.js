@@ -41,6 +41,7 @@
   const SUBJECT_PARAMETER = config.subjectParameter || 'tenant_id';
   const HOST_CLAIM = config.hostClaim || null;
   const IMPERSONATING_CLAIM = config.impersonatingClaim || 'is_impersonating';
+  const END_ENDPOINT = config.endEndpoint || null;
 
   const state = {
     bearer: null,
@@ -111,6 +112,12 @@
   }
 
   function stop() {
+    if (END_ENDPOINT && state.token) {
+      originalFetch(END_ENDPOINT, {
+        method: 'POST',
+        headers: { Accept: 'application/json', Authorization: 'Bearer ' + state.token },
+      }).catch(() => {});
+    }
     state.subject = null;
     state.token = null;
     persist();
@@ -164,8 +171,19 @@
       return originalFetch(input, next);
     }
 
-    return originalFetch(input, init);
+    const response = await originalFetch(input, init);
+    if (isTokenRequest(url) && response.ok) {
+      response.clone().json().then((json) => {
+        if (json && typeof json.access_token === 'string') observe(json.access_token);
+      }).catch(() => {});
+    }
+    return response;
   };
+
+  function isTokenRequest(url) {
+    return !!url && url.origin === window.location.origin
+      && url.pathname.toLowerCase() === new URL(TOKEN_ENDPOINT, window.location.origin).pathname.toLowerCase();
+  }
 
   function currentBearer() {
     const fromDocsAuth = window.__eksenDocsAuth && window.__eksenDocsAuth.getToken();

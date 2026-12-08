@@ -1,4 +1,4 @@
-namespace Eksen.Scalar;
+﻿namespace Eksen.Scalar;
 
 /// <summary>
 /// How the impersonation plugin acts as the chosen subject.
@@ -120,6 +120,8 @@ public sealed class ScalarImpersonationOptions
     /// The JWT claim that marks a token as already impersonating. Defaults to <c>is_impersonating</c>.
     /// </summary>
     public string ImpersonatingClaim { get; set; } = "is_impersonating";
+
+    public string? EndEndpoint { get; set; }
 
     /// <summary>
     /// Visible text, keyed by <c>open</c>, <c>active</c>, <c>title</c>, <c>search</c>, <c>stop</c>,

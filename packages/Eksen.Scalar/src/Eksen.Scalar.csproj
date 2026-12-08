@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
 	<Import Project="..\..\..\common.props" />
 
@@ -28,6 +28,9 @@
 		<EmbeddedResource Include="Resources\internal-auth.js" LogicalName="Eksen.Scalar.Resources.internal-auth.js" />
 		<EmbeddedResource Include="Resources\docs-auth.js" LogicalName="Eksen.Scalar.Resources.docs-auth.js" />
 		<EmbeddedResource Include="Resources\dock.js" LogicalName="Eksen.Scalar.Resources.dock.js" />
+		<EmbeddedResource Include="Resources\sidebar-labels.js" LogicalName="Eksen.Scalar.Resources.sidebar-labels.js" />
+		<EmbeddedResource Include="Resources\code-tabs.js" LogicalName="Eksen.Scalar.Resources.code-tabs.js" />
+		<EmbeddedResource Include="Resources\profile-access.js" LogicalName="Eksen.Scalar.Resources.profile-access.js" />
 		<EmbeddedResource Include="Resources\oauth-callback.html" LogicalName="Eksen.Scalar.Resources.oauth-callback.html" />
 	</ItemGroup>
 

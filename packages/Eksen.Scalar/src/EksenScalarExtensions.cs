@@ -1,4 +1,4 @@
-using Eksen.Scalar.Plugins;
+﻿using Eksen.Scalar.Plugins;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -123,6 +123,7 @@ public static class EksenScalarExtensions
                 clientId = options.ClientId,
                 hostClaim = options.HostClaim,
                 impersonatingClaim = options.ImpersonatingClaim,
+                endEndpoint = options.EndEndpoint,
                 text = options.Text
             });
 
