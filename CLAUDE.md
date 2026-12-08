@@ -42,6 +42,7 @@ down to the Domain at the core — which depends on nothing and has no outward d
 | Host | Localized text | `Eksen.Localization` | **localization** |
 | Host | OpenAPI document | `Eksen.OpenApi` | **open-api** |
 | Host | API reference UI | `Eksen.Scalar` | **scalar** |
+| Host | API profiles and guide sections | `Eksen.ApiDocs` (+ `.EntityFrameworkCore`) | **api-docs** |
 | Application | Data access | `Eksen.Repositories` | **repositories** |
 | Application | Transaction boundary | `Eksen.UnitOfWork` (+ `.AspNetCore`) | **unit-of-work** |
 | Application | Integration/domain events | `Eksen.EventBus` (+ `InMemory`/`RabbitMq`/`EntityFrameworkCore`/`Dashboard`/`Alerts`) | **event-bus** |
@@ -56,7 +57,7 @@ down to the Domain at the core — which depends on nothing and has no outward d
 | Infrastructure | Seed data | `Eksen.DataSeeding` | **data-seeding** |
 | Infrastructure | Email | `Eksen.Emailing` (+ `.Gmail`) | **emailing** |
 | Infrastructure | Templating | `Eksen.Templating` | **templating** |
-| Infrastructure | Token server (OAuth2/OIDC) | `Eksen.OpenIddict` (+ `.EntityFrameworkCore`) | **openiddict** |
+| Infrastructure | Token server (OAuth2/OIDC) | `Eksen.OpenIddict` (+ `.EntityFrameworkCore`, `.OpenApi`) | **openiddict** |
 | Infrastructure | API-key auth | `Eksen.Authentication.ApiKeys` (+ adapters) | **api-key-authentication** |
 | Domain | Aggregate/entity base types | `Eksen.Entities` | **entities** |
 | Domain | Value objects (immutable typed values) | `Eksen.ValueObjects` (+ `.AspNetCore`) | **value-objects** |

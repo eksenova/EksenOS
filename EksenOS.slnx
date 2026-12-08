@@ -1,4 +1,4 @@
-<Solution>
+﻿<Solution>
   <Folder Name="/Solution Items/">
     <File Path=".gitattributes" />
     <File Path=".github/workflows/publish-nuget.yml" />
@@ -36,6 +36,8 @@
     <Project Path="packages/Eksen.MultiTenancy/test/Eksen.MultiTenancy.Tests.csproj" />
     <Project Path="packages/Eksen.BackgroundJobs/test/Eksen.BackgroundJobs.Tests.csproj" />
     <Project Path="packages/Eksen.OpenIddict/test/Eksen.OpenIddict.Tests.csproj" />
+    <Project Path="packages/Eksen.OpenIddict.OpenApi/test/Eksen.OpenIddict.OpenApi.Tests.csproj" />
+    <Project Path="packages/Eksen.ApiDocs/test/Eksen.ApiDocs.Tests.csproj" />
     <Project Path="packages/Eksen.TestBase/src/Eksen.TestBase.csproj" />
     <Project Path="packages/Eksen.TestBase.AspNetCore/src/Eksen.TestBase.AspNetCore.csproj" />
     <Project Path="packages/Eksen.TestBase.AspNetCore.SqlServer/src/Eksen.TestBase.AspNetCore.SqlServer.csproj" />
@@ -126,6 +128,9 @@
   <Project Path="packages/Eksen.MultiTenancy.EntityFrameworkCore/src/Eksen.MultiTenancy.EntityFrameworkCore.csproj" />
   <Project Path="packages/Eksen.OpenIddict/src/Eksen.OpenIddict.csproj" />
   <Project Path="packages/Eksen.OpenIddict.EntityFrameworkCore/src/Eksen.OpenIddict.EntityFrameworkCore.csproj" />
+  <Project Path="packages/Eksen.OpenIddict.OpenApi/src/Eksen.OpenIddict.OpenApi.csproj" />
+  <Project Path="packages/Eksen.ApiDocs/src/Eksen.ApiDocs.csproj" />
+  <Project Path="packages/Eksen.ApiDocs.EntityFrameworkCore/src/Eksen.ApiDocs.EntityFrameworkCore.csproj" />
   <Project Path="packages/Eksen.OpenApi/src/Eksen.OpenApi.csproj" />
   <Project Path="packages/Eksen.Scalar/src/Eksen.Scalar.csproj" />
   <Project Path="packages/Eksen.Permissions.AspNetCore/src/Eksen.Permissions.AspNetCore.csproj" />
