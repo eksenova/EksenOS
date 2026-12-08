@@ -11,7 +11,7 @@ public static class DependencyInjectionExtensions
     {
         var services = builder.Services;
 
-        services.AddOpenApi(options =>
+        services.ConfigureAll<Microsoft.AspNetCore.OpenApi.OpenApiOptions>(options =>
         {
             options.AddSchemaTransformer<UlidSchemaTransformer>();
             options.AddOperationTransformer<UlidOperationTransformer>();

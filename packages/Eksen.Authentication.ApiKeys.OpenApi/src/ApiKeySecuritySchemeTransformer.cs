@@ -1,68 +1,55 @@
-using Eksen.Authentication.ApiKeys;
 using Eksen.Authentication.ApiKeys.AspNetCore;
+using Eksen.OpenApi.Security;
 using Eksen.ValueObjects.Entities;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
 
 namespace Eksen.Authentication.ApiKeys.OpenApi;
 
-public class ApiKeySecuritySchemeTransformer<TApiKey, TId>(
-    EksenApiKeyAspNetCoreOptions<TApiKey, TId> options) : IOpenApiDocumentTransformer
+public sealed class ApiKeySecuritySchemeProvider<TApiKey, TId>(
+    EksenApiKeyAspNetCoreOptions<TApiKey, TId> options,
+    ApiKeyOpenApiOptions openApiOptions
+) : IOpenApiSecuritySchemeProvider
     where TApiKey : class, IEksenApiKey<TId>
     where TId : IEntityId<TId, System.Ulid>
 {
-    public Task TransformAsync(OpenApiDocument document, OpenApiDocumentTransformerContext context,
+    public Task<IReadOnlyList<OpenApiSecuritySchemeDefinition>> GetSchemesAsync(
+        OpenApiDocumentTransformerContext context,
         CancellationToken cancellationToken)
     {
-        var schemeName = options.Scheme;
-        var authenticationMethod = options.AuthenticationMethod;
-
-        var securityScheme = authenticationMethod switch
+        var scheme = options.AuthenticationMethod switch
         {
             CustomHeaderAuthenticationMethod customHeader => new OpenApiSecurityScheme
             {
                 Type = SecuritySchemeType.ApiKey,
                 Name = customHeader.HeaderName,
                 In = ParameterLocation.Header,
-                Description = $"API key authentication via custom header '{customHeader.HeaderName}'."
+                Description = openApiOptions.Description ?? $"API key sent in the '{customHeader.HeaderName}' header."
             },
             AuthorizationHeaderAuthenticationMethod authorizationHeader => new OpenApiSecurityScheme
             {
                 Type = SecuritySchemeType.Http,
                 Scheme = authorizationHeader.Scheme,
                 BearerFormat = "API Key",
-                Description =
-                    $"API key authentication via Authorization header with scheme '{authorizationHeader.Scheme}'."
+                Description = openApiOptions.Description ?? $"API key sent in the Authorization header with the '{authorizationHeader.Scheme}' scheme."
             },
             _ => throw new NotSupportedException(
-                $"Authentication method type '{authenticationMethod.GetType().Name}' is not supported for OpenAPI security scheme generation.")
+                $"Authentication method type '{options.AuthenticationMethod.GetType().Name}' is not supported for OpenAPI security scheme generation.")
         };
 
-        document.Components ??= new OpenApiComponents();
-        document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
-        document.Components.SecuritySchemes[schemeName] = securityScheme;
-
-        var schemeReference = new OpenApiSecuritySchemeReference(schemeName, document);
-
-        var securityRequirement = new OpenApiSecurityRequirement
-        {
-            { schemeReference, [] }
-        };
-
-        foreach (var (_, pathItem) in document.Paths)
-        {
-            if (pathItem.Operations is null)
-            {
-                continue;
-            }
-
-            foreach (var (_, operation) in pathItem.Operations)
-            {
-                operation.Security ??= [];
-                operation.Security.Add(securityRequirement);
-            }
-        }
-
-        return Task.CompletedTask;
+        IReadOnlyList<OpenApiSecuritySchemeDefinition> definitions =
+        [
+            new(openApiOptions.SchemeName ?? options.Scheme, scheme, [options.Scheme], openApiOptions.Order)
+        ];
+        return Task.FromResult(definitions);
     }
+}
+
+public sealed class ApiKeyOpenApiOptions
+{
+    public string? SchemeName { get; set; }
+
+    public string? Description { get; set; }
+
+    public int Order { get; set; } = 30;
 }

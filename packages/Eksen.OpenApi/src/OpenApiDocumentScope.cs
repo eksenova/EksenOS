@@ -1,4 +1,5 @@
-using Eksen.OpenApi.Internal;
+﻿using Eksen.OpenApi.Internal;
+using Eksen.OpenApi.Security;
 using Microsoft.AspNetCore.OpenApi;
 
 namespace Eksen.OpenApi;
@@ -42,8 +43,13 @@ public static class EksenOpenApiOptionsExtensions
         options.AddOperationTransformer<InternalApiOperationMarkerTransformer>();
         options.AddSchemaTransformer<InternalApiSchemaMarkerTransformer>();
         options.AddOperationTransformer<StandardParameterDescriptionTransformer>();
+        options.AddOperationTransformer<ObsoleteOperationTransformer>();
+        options.AddOperationTransformer<StreamedUploadOperationTransformer>();
+        options.AddOperationTransformer<OperationAuthenticationSchemesTransformer>();
         options.AddSchemaTransformer<StandardPropertyDescriptionTransformer>();
         options.AddDocumentTransformer(new InternalApiDocumentTransformer(scope));
+        options.AddDocumentTransformer<SecuritySchemesDocumentTransformer>();
+        options.AddDocumentTransformer<PolymorphicSchemaNameDocumentTransformer>();
         options.AddDocumentTransformer<ControllerTagMetadataDocumentTransformer>();
         options.AddDocumentTransformer<OrphanSchemaDocumentTransformer>();
         options.AddDocumentTransformer<OrphanTagDocumentTransformer>();

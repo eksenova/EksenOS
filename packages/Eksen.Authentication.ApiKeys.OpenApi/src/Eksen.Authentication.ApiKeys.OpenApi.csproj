@@ -12,6 +12,7 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\..\Eksen.Authentication.ApiKeys.AspNetCore\src\Eksen.Authentication.ApiKeys.AspNetCore.csproj" />
+		<ProjectReference Include="..\..\Eksen.OpenApi\src\Eksen.OpenApi.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

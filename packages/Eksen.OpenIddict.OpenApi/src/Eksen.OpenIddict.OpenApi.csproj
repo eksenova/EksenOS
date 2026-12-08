@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<Import Project="..\..\..\common.props" />
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	</ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\..\Eksen.OpenIddict\src\Eksen.OpenIddict.csproj" />
+		<ProjectReference Include="..\..\Eksen.OpenApi\src\Eksen.OpenApi.csproj" />
+	</ItemGroup>
+	<ItemGroup>
+		<InternalsVisibleTo Include="Eksen.OpenIddict.OpenApi.Tests" />
+	</ItemGroup>
+</Project>

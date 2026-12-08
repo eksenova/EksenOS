@@ -227,6 +227,35 @@ public async Task NotMapped_Property_Is_Removed()
 
 Build the context from a `JsonSerializerOptions.GetTypeInfo(type)` and assert the post-transform schema. Use the `EksenUnitTestBase` from the **test-base** skill for the fixture.
 
+## Security, document info and operation transformers
+
+`UseEksenDocumentScope(scope)` also wires the security layer and a few operation transformers into the document, so
+every named document gets them:
+
+- **Security schemes.** Authentication packages register an `IOpenApiSecuritySchemeProvider`
+  (`AddOpenApiSecuritySchemeProvider<T>()`): `Eksen.Authentication.ApiKeys.OpenApi` the API key scheme,
+  `Eksen.OpenIddict.OpenApi` the `OAuth2` and `Bearer` schemes. Each operation gets one requirement per scheme that
+  can authenticate it, taken from its `[Authorize(AuthenticationSchemes = ...)]`, its policies, the default or
+  fallback policy, then the default authenticate scheme. `[AllowAnonymous]` operations, and operations without any
+  authorization when there is no fallback policy, get none. Map a policy scheme onto the schemes it forwards to:
+
+  ```csharp
+  services.MapOpenApiAuthenticationScheme("marketplace", OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme, "api-key");
+  ```
+
+- **Obsolete operations.** `[Obsolete("Use /orders/search.")]` on an action marks it deprecated and appends the message.
+- **Streamed uploads.** `[StreamedUpload(FileFieldName = "archive", AcceptsContentRange = true)]` describes a body that is
+  either multipart with that field or `application/octet-stream`, plus the optional `Content-Range` and
+  `Content-Disposition` headers. The descriptions are properties of the attribute.
+- **Polymorphic schema names.** Derived schemas named `OrderEventShipped` become `Shipped` when that name is unique, and
+  every `$ref` follows.
+
+`options.WithEksenDocumentInfo(new EksenOpenApiDocumentInfo { Title = "Marketplace API", ContactEmail = "api@marketplace.example", Servers = ["https://api.marketplace.example"] })`
+sets the title, version, description, contact and servers; the overload with a callback reads the request.
+
+The ULID, smart enumeration and API key `AddOpenApiSupport` / `AddOpenApiSecurityScheme` helpers apply to every
+document (`ConfigureAll<OpenApiOptions>`), not only the default one.
+
 ## Checklist
 
 - [ ] Register only the transformers you need inside `AddOpenApi("v1", options => options.AddSchemaTransformer<T>())`; call `app.MapOpenApi()`.
