@@ -140,7 +140,7 @@ public class ErrorHandlingTelemetryTests : EksenUnitTestBase
     }
 
     [Fact]
-    public async Task Response_Body_Shape_Is_Unchanged()
+    public async Task Response_Body_Carries_The_Error_Code_And_The_Formatted_Message()
     {
         var handler = CreateHandler(new Mock<ILogger<EksenExceptionHandler>>().Object, CreateMeterFactory());
         var context = CreateHttpContext();
@@ -150,7 +150,7 @@ public class ErrorHandlingTelemetryTests : EksenUnitTestBase
 
         context.Response.Body.Position = 0;
         var body = await new StreamReader(context.Response.Body).ReadToEndAsync(TestContext.Current.CancellationToken);
-        body.ShouldBe("{\"errorMessage\":\"formatted\"}");
+        body.ShouldBe("{\"errorCode\":\"Orders.Missing\",\"errorMessage\":\"formatted\"}");
     }
 
     [Fact]

@@ -152,6 +152,7 @@ public class EksenExceptionHandler(
 
                 response = new ErrorResponseBody
                 {
+                    ErrorCode = error.Descriptor.Code,
                     ErrorMessage = errorMessage,
                     ErrorData = error.Data.Count > 0
                         ? error.Data
@@ -205,6 +206,10 @@ public class EksenExceptionHandler(
 
 public record ErrorResponseBody
 {
+    [UsedImplicitly]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ErrorCode { get; set; }
+
     [UsedImplicitly]
     public string? ErrorMessage { get; set; }
 
