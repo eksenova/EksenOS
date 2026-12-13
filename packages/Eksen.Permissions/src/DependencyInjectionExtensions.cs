@@ -1,4 +1,4 @@
-﻿using System.Diagnostics.Metrics;
+using System.Diagnostics.Metrics;
 using Eksen.Identity.Roles;
 using Eksen.Identity.Tenants;
 using Eksen.Identity.Users;
@@ -85,6 +85,17 @@ public static class EksenPermissionBuilderExtensions
         public IServiceCollection Services
         {
             get { return builder.EksenBuilder.Services; }
+        }
+
+        public IEksenPermissionBuilder AddRolePolicies<TUser, TRole, TTenant>(Action<Eksen.Permissions.Policies.EksenPolicyOptions> configure)
+            where TUser : class, IEksenUser<TTenant>
+            where TRole : class, IEksenRole<TTenant>
+            where TTenant : class, IEksenTenant
+        {
+            builder.Services.Configure(configure);
+            builder.Services.TryAddScoped<Eksen.Permissions.Policies.IRolePolicyManager, Eksen.Permissions.Policies.RolePolicyManager<TUser, TRole, TTenant>>();
+            builder.Services.TryAddScoped<Eksen.Permissions.Policies.IPolicyContext, Eksen.Permissions.Policies.PolicyContext>();
+            return builder;
         }
     }
 }

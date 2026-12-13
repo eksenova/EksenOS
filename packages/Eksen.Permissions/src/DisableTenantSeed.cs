@@ -1,4 +1,4 @@
-﻿namespace Eksen.Permissions;
+namespace Eksen.Permissions;
 
 [AttributeUsage(AttributeTargets.Field | AttributeTargets.Class, Inherited = false)]
 public sealed class DisableTenantSeeding() : Attribute
@@ -10,3 +10,6 @@ public sealed class DisableTenantSeeding() : Attribute
         IsDisabled = isDisabled;
     }
 }
+
+[AttributeUsage(AttributeTargets.Field, Inherited = false)]
+public sealed class RequiresApproval : Attribute;

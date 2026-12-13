@@ -1,4 +1,4 @@
-﻿using Eksen.EntityFrameworkCore;
+using Eksen.EntityFrameworkCore;
 using Eksen.Identity.Roles;
 using Eksen.Identity.Tenants;
 using Eksen.Identity.Users;
@@ -33,6 +33,16 @@ public static class DependencyInjectionExtensions
                 .AddScoped<IEksenUserRoleRepository<TUser, TRole, TTenant>,
                     EfCoreEksenUserRoleRepository<TDbContext, TUser, TRole, TTenant>>();
 
+            return builder;
+        }
+
+        public IEksenPermissionBuilder UseRolePolicyEntityFrameworkCore<TRole, TTenant, TDbContext>()
+            where TDbContext : EksenDbContext
+            where TRole : class, IEksenRole<TTenant>
+            where TTenant : class, IEksenTenant
+        {
+            builder.Services.AddScoped<Eksen.Permissions.Policies.IEksenRolePolicyRepository<TRole, TTenant>,
+                Eksen.Permissions.EntityFrameworkCore.EfCoreEksenRolePolicyRepository<TDbContext, TRole, TTenant>>();
             return builder;
         }
     }

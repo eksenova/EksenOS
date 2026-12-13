@@ -1,3 +1,3 @@
-﻿namespace Eksen.Permissions;
+namespace Eksen.Permissions;
 
-public record DefinedPermission(PermissionName Name, bool IsTenantSeedDisabled);
+public record DefinedPermission(PermissionName Name, bool IsTenantSeedDisabled, bool RequiresApproval = false);
