@@ -43,6 +43,17 @@ public sealed record HtmlPdfOptions
     public bool Landscape { get; init; }
 
     public decimal Scale { get; init; } = 1.0m;
+
+    public string? FooterHtml { get; init; }
+
+    public static string PageNumberFooter(string template, string fontSize = "8.5pt")
+    {
+        var text = System.Net.WebUtility.HtmlEncode(template)
+            .Replace("{page}", "<span class=\"pageNumber\"></span>", StringComparison.Ordinal)
+            .Replace("{total}", "<span class=\"totalPages\"></span>", StringComparison.Ordinal);
+        return "<html><head><style>body{margin:0;font-family:\"Noto Sans\",\"DejaVu Sans\",sans-serif;font-size:" + fontSize
+               + ";color:#4a5562;}div{width:100%;text-align:center;}</style></head><body><div>" + text + "</div></body></html>";
+    }
 }
 
 public interface IPdfMerger

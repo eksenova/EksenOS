@@ -43,6 +43,11 @@ internal sealed class GotenbergHtmlPdfRenderer
         content.Add(new StringContent(options.Landscape ? "true" : "false"), name: "landscape");
         content.Add(new StringContent(options.Scale.ToString("0.0##", CultureInfo.InvariantCulture)), name: "scale");
 
+        if (!string.IsNullOrWhiteSpace(options.FooterHtml))
+        {
+            content.Add(new StringContent(options.FooterHtml, Encoding.UTF8, mediaType: "text/html"), "files", "footer.html");
+        }
+
         var response = await httpClient.PostAsync(CreateFromHtmlApiUrl, content, cancellationToken);
         response.EnsureSuccessStatusCode();
 
