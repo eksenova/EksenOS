@@ -48,6 +48,13 @@ public interface IRecurringBackgroundJobManager
     void AddOrUpdate<TJob>(string jobId, string cronExpression, TimeZoneInfo? timeZone = null)
         where TJob : IRecurringBackgroundJob;
 
+    void AddOrUpdate<TJob>(
+        string jobId,
+        string cronExpression,
+        IReadOnlyDictionary<string, string> context,
+        TimeZoneInfo? timeZone = null)
+        where TJob : IRecurringBackgroundJob;
+
     void Remove(string jobId);
 }
 

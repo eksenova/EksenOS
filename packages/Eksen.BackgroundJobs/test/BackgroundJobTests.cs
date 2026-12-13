@@ -39,6 +39,25 @@ public sealed class CleanupJob(JobLog log) : IRecurringBackgroundJob
     }
 }
 
+public sealed class TenantCleanupJob(JobLog log, ICurrentTenant currentTenant) : IRecurringBackgroundJob
+{
+    public Task ExecuteAsync(CancellationToken cancellationToken = default)
+    {
+        log.Runs.Enqueue(("tenant-cleanup", 0, currentTenant.Id?.Value.ToString(), CultureInfo.CurrentUICulture.Name, false));
+        return Task.CompletedTask;
+    }
+}
+
+public sealed class StorageChoice : Eksen.BackgroundJobs.Hangfire.IHangfireStorageSelector
+{
+    public static readonly AsyncLocal<string?> Current = new();
+
+    public string? SelectStorage()
+    {
+        return Current.Value;
+    }
+}
+
 public sealed class BackgroundJobTests
 {
     private static ServiceProvider BuildProvider()
@@ -161,6 +180,90 @@ public sealed class BackgroundJobTests
         }
 
         Assert.Contains(log.Runs, run => run.Name == "hangfire" && run.Year == 3);
+    }
+
+    [Fact]
+    public async Task Hangfire_Recurring_Job_Runs_With_The_Context_It_Was_Registered_With()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<JobLog>();
+        services.AddLogging();
+        services.AddEksen(eksen => eksen
+            .AddUnitOfWork()
+            .AddMultiTenancy()
+            .AddBackgroundJobs(jobs => jobs
+                .AddJobsFromAssembly(typeof(BackgroundJobTests).Assembly)
+                .UseHangfire(options =>
+                {
+                    options.UseInMemoryStorage = true;
+                    options.RunServer = false;
+                })));
+        await using var provider = services.BuildServiceProvider();
+        var tenantA = System.Ulid.NewUlid().ToString();
+        var tenantB = System.Ulid.NewUlid().ToString();
+
+        var recurring = provider.GetRequiredService<IRecurringBackgroundJobManager>();
+        recurring.AddOrUpdate<TenantCleanupJob>("cleanup:a", "0 3 * * *", new Dictionary<string, string> { ["tenant-id"] = tenantA });
+        recurring.AddOrUpdate<TenantCleanupJob>("cleanup:b", "0 3 * * *", new Dictionary<string, string> { ["tenant-id"] = tenantB });
+        provider.GetRequiredService<IRecurringJobManager>().Trigger("cleanup:a");
+        provider.GetRequiredService<IRecurringJobManager>().Trigger("cleanup:b");
+
+        using var server = new BackgroundJobServer(
+            new BackgroundJobServerOptions { WorkerCount = 1, Activator = new ServiceProviderJobActivator(provider) },
+            provider.GetRequiredService<JobStorage>());
+
+        var log = provider.GetRequiredService<JobLog>();
+        var deadline = DateTime.UtcNow.AddSeconds(30);
+        while (log.Runs.Count < 2 && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(100, TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal([tenantA, tenantB], log.Runs.Where(run => run.Name == "tenant-cleanup").Select(run => run.TenantId).Order());
+    }
+
+    [Fact]
+    public async Task Hangfire_Keeps_Jobs_And_Schedules_In_The_Storage_The_Selector_Names()
+    {
+        global::Hangfire.InMemory.InMemoryStorage? harbor = null;
+        global::Hangfire.InMemory.InMemoryStorage? anchor = null;
+        var services = new ServiceCollection();
+        services.AddSingleton<JobLog>();
+        services.AddLogging();
+        services.AddSingleton<Eksen.BackgroundJobs.Hangfire.IHangfireStorageSelector, StorageChoice>();
+        services.AddEksen(eksen => eksen
+            .AddUnitOfWork()
+            .AddMultiTenancy()
+            .AddBackgroundJobs(jobs => jobs
+                .AddJobsFromAssembly(typeof(BackgroundJobTests).Assembly)
+                .UseHangfire(options =>
+                {
+                    options.RunServer = false;
+                    options.Storages["harbor"] = () => harbor = new global::Hangfire.InMemory.InMemoryStorage();
+                    options.Storages["anchor"] = () => anchor = new global::Hangfire.InMemory.InMemoryStorage();
+                })));
+        await using var provider = services.BuildServiceProvider();
+
+        StorageChoice.Current.Value = "anchor";
+        using (var scope = provider.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<IBackgroundJobManager>()
+                .EnqueueAsync<ReportJob, ReportArgs>(new ReportArgs("anchor", 1), cancellationToken: TestContext.Current.CancellationToken);
+        }
+
+        provider.GetRequiredService<IRecurringBackgroundJobManager>().AddOrUpdate<CleanupJob>("cleanup", "0 3 * * *");
+        StorageChoice.Current.Value = null;
+        var storages = provider.GetRequiredService<Eksen.BackgroundJobs.Hangfire.HangfireStorages>();
+        storages.Get("harbor");
+
+        Assert.NotNull(harbor);
+        Assert.NotNull(anchor);
+        Assert.Equal(0, harbor.GetMonitoringApi().EnqueuedCount("default"));
+        Assert.Equal(1, anchor.GetMonitoringApi().EnqueuedCount("default"));
+        using var harborConnection = harbor.GetConnection();
+        using var anchorConnection = anchor.GetConnection();
+        Assert.Empty(global::Hangfire.Storage.StorageConnectionExtensions.GetRecurringJobs(harborConnection));
+        Assert.Equal("cleanup", Assert.Single(global::Hangfire.Storage.StorageConnectionExtensions.GetRecurringJobs(anchorConnection)).Id);
     }
 
     private sealed class ServiceProviderJobActivator(IServiceProvider provider) : JobActivator

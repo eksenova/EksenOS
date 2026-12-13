@@ -26,6 +26,25 @@ services.AddEksen(eksen => eksen
         })));
 ```
 
+An application that keeps each tenant's or brand's data in its own database can keep its jobs there too. Add one
+named storage per database and register an `IHangfireStorageSelector` that names the storage for the current context.
+Each storage gets its own server; an enqueued job and a recurring schedule go to the storage the selector returns
+where they are created (the first storage when it returns `null`):
+
+```csharp
+.UseHangfire(options =>
+{
+    foreach (var (name, connectionString) in databases)
+    {
+        options.AddSqlServerStorage(name, connectionString);
+    }
+});
+services.AddSingleton<IHangfireStorageSelector, CurrentDatabaseStorageSelector>();
+```
+
+Register recurring jobs once per storage, inside the context that makes the selector name it, and pass the same
+context to the schedule so the job runs in it.
+
 Tests replace the provider with `.UseInMemoryQueue()` and call `IBackgroundJobQueueDrainer.DrainAsync()` to run
 everything queued so far on the calling thread.
 
@@ -70,5 +89,8 @@ jobs. Outside a unit of work it is dispatched at once.
 
 `IBackgroundJobContextContributor` captures ambient state at enqueue time and restores it in the job. Built in:
 current tenant (`Eksen.MultiTenancy`) and culture. Add your own contributor for other ambient values.
-Recurring jobs run as the host with the invariant context. Set the tenant explicitly inside them when they work
-per tenant.
+Recurring jobs run as the host with the invariant context, unless they are registered with one:
+`recurringJobs.AddOrUpdate<PurgeExpiredCartsJob>("purge-expired-carts:eu", "15 3 * * *", context)` stores the
+dictionary with the schedule and the executor restores it through the contributors on every run, the same way an
+enqueued job's captured context is restored. Register one schedule per context value (per tenant, per database)
+under its own job id.

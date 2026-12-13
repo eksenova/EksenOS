@@ -26,6 +26,20 @@ public sealed class EksenHangfireOptions
     public string[] Queues { get; set; } = ["critical", "default", "low"];
 
     public int AutomaticRetryAttempts { get; set; } = 5;
+
+    /// <summary>
+    /// Named storages for a setup that keeps jobs in more than one database (one per tenant or brand). When any is
+    /// added, each storage gets its own server, and jobs and recurring schedules go to the storage an
+    /// <see cref="Eksen.BackgroundJobs.Hangfire.IHangfireStorageSelector"/> names (the first one without a selector).
+    /// <see cref="SqlServerConnectionString"/> and <see cref="UseInMemoryStorage"/> are then ignored.
+    /// </summary>
+    public Dictionary<string, Func<JobStorage>> Storages { get; } = new(StringComparer.Ordinal);
+
+    public EksenHangfireOptions AddSqlServerStorage(string name, string connectionString)
+    {
+        Storages[name] = HangfireStorages.SqlServer(connectionString, SqlServerSchema);
+        return this;
+    }
 }
 
 public static class HangfireBackgroundJobsDependencyInjectionExtensions
@@ -38,6 +52,11 @@ public static class HangfireBackgroundJobsDependencyInjectionExtensions
         configure(options);
 
         var services = builder.Services;
+
+        if (options.Storages.Count > 0)
+        {
+            return builder.UseRoutedHangfire(options);
+        }
 
         services.AddHangfire(configuration =>
         {
@@ -83,6 +102,47 @@ public static class HangfireBackgroundJobsDependencyInjectionExtensions
         services.RemoveAll<IRecurringBackgroundJobManager>();
         services.AddSingleton<IBackgroundJobDispatcher, HangfireBackgroundJobDispatcher>();
         services.AddSingleton<IRecurringBackgroundJobManager, HangfireRecurringBackgroundJobManager>();
+
+        return builder;
+    }
+
+    private static IEksenBackgroundJobsBuilder UseRoutedHangfire(this IEksenBackgroundJobsBuilder builder, EksenHangfireOptions options)
+    {
+        var services = builder.Services;
+        var storages = new HangfireStorages(options.Storages);
+        services.AddSingleton(storages);
+
+        services.AddHangfire(configuration => configuration
+            .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+            .UseSimpleAssemblyNameTypeSerializer()
+            .UseRecommendedSerializerSettings()
+            .UseFilter(new AutomaticRetryAttribute { Attempts = options.AutomaticRetryAttempts })
+            .UseStorage(storages.Get(storages.DefaultName)));
+
+        if (options.RunServer)
+        {
+            foreach (var name in storages.Names)
+            {
+                services.AddHangfireServer(provider =>
+                {
+                    provider.GetRequiredService<JobStorage>();
+                    return new BackgroundJobServer(
+                        new BackgroundJobServerOptions
+                        {
+                            WorkerCount = options.WorkerCount,
+                            Queues = options.Queues,
+                            Activator = provider.GetRequiredService<JobActivator>()
+                        },
+                        storages.Get(name));
+                });
+            }
+        }
+
+        services.TryAddTransient<HangfireJobAdapter>();
+        services.RemoveAll<IBackgroundJobDispatcher>();
+        services.RemoveAll<IRecurringBackgroundJobManager>();
+        services.AddSingleton<IBackgroundJobDispatcher, RoutedHangfireBackgroundJobDispatcher>();
+        services.AddSingleton<IRecurringBackgroundJobManager, RoutedHangfireRecurringBackgroundJobManager>();
 
         return builder;
     }

@@ -23,6 +23,16 @@ public sealed class HangfireJobAdapter(IBackgroundJobExecutor executor)
     {
         return executor.ExecuteRecurringAsync(jobType, new Dictionary<string, string>(), cancellationToken);
     }
+
+    [DisplayName("{0}")]
+    public Task ExecuteRecurringWithContextAsync(
+        string jobName,
+        string jobType,
+        Dictionary<string, string> context,
+        CancellationToken cancellationToken)
+    {
+        return executor.ExecuteRecurringAsync(jobType, context, cancellationToken);
+    }
 }
 
 internal sealed class HangfireBackgroundJobDispatcher(IBackgroundJobClient backgroundJobClient) : IBackgroundJobDispatcher
@@ -69,6 +79,24 @@ internal sealed class HangfireRecurringBackgroundJobManager(IRecurringJobManager
         recurringJobManager.AddOrUpdate<HangfireJobAdapter>(
             jobId,
             adapter => adapter.ExecuteRecurringAsync(jobName, jobType, CancellationToken.None),
+            cronExpression,
+            new RecurringJobOptions { TimeZone = timeZone ?? TimeZoneInfo.Utc });
+    }
+
+    public void AddOrUpdate<TJob>(
+        string jobId,
+        string cronExpression,
+        IReadOnlyDictionary<string, string> context,
+        TimeZoneInfo? timeZone = null)
+        where TJob : IRecurringBackgroundJob
+    {
+        var jobType = typeof(TJob).AssemblyQualifiedName!;
+        var jobName = typeof(TJob).Name;
+        var values = new Dictionary<string, string>(context);
+
+        recurringJobManager.AddOrUpdate<HangfireJobAdapter>(
+            jobId,
+            adapter => adapter.ExecuteRecurringWithContextAsync(jobName, jobType, values, CancellationToken.None),
             cronExpression,
             new RecurringJobOptions { TimeZone = timeZone ?? TimeZoneInfo.Utc });
     }
