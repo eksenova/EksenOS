@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using Eksen.Auditing.Entities;
 using Eksen.Identity;
 using Microsoft.AspNetCore.Http;
@@ -49,8 +49,47 @@ public sealed class AuditingMiddleware(
         }
         finally
         {
+            if (scope.AuditLog.ExceptionMessage != null || httpContext.Response.StatusCode >= 400)
+            {
+                scope.AuditLog.EntityChanges.Clear();
+            }
+
+            PopulateActor(httpContext, authContext, scope);
+            PopulateRequestParameters(httpContext, scope);
             await auditLogManager.SaveAsync(httpContext.RequestAborted);
         }
+    }
+
+    private static readonly HashSet<string> IgnoredRouteKeys = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "controller",
+        "action",
+        "area",
+        "page",
+        "handler"
+    };
+
+    private static void PopulateActor(HttpContext httpContext, IAuthContext authContext, IAuditLogScope scope)
+    {
+        var principal = httpContext.User;
+        var userName = principal.Identity?.IsAuthenticated == true
+            ? principal.FindFirst("name")?.Value ?? principal.Identity?.Name ?? authContext.User?.EmailAddress?.Value
+            : null;
+        var clientId = principal.FindFirst("client_id")?.Value ?? principal.FindFirst("azp")?.Value;
+        var tenantName = authContext.Tenant?.TenantName.Value;
+        scope.AuditLog.SetActor(userName, tenantName, clientId, authContext.IsImpersonating);
+    }
+
+    private static void PopulateRequestParameters(HttpContext httpContext, IAuditLogScope scope)
+    {
+        var route = httpContext.Request.RouteValues
+            .Where(pair => !IgnoredRouteKeys.Contains(pair.Key) && pair.Value != null)
+            .ToDictionary(pair => pair.Key, pair => pair.Value!.ToString() ?? string.Empty, StringComparer.Ordinal);
+        var query = httpContext.Request.Query
+            .ToDictionary(pair => pair.Key, pair => pair.Value.ToString(), StringComparer.Ordinal);
+        scope.AuditLog.SetRequestParameters(
+            route.Count == 0 ? null : System.Text.Json.JsonSerializer.Serialize(route),
+            query.Count == 0 ? null : System.Text.Json.JsonSerializer.Serialize(query));
     }
 
     private static void PopulateHttpRequestInfo(HttpContext httpContext, IAuditLogScope scope)

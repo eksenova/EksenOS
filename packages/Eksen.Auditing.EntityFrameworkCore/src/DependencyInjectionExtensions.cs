@@ -1,4 +1,4 @@
-﻿using Eksen.Auditing.EntityFrameworkCore;
+using Eksen.Auditing.EntityFrameworkCore;
 using Eksen.Auditing.Repositories;
 using Eksen.EntityFrameworkCore;
 
@@ -20,6 +20,7 @@ public static class DependencyInjectionExtensions
             services.AddScoped<IAuditLogActionRepository, EfCoreAuditLogActionRepository<TDbContext>>();
             services.AddScoped<IAuditLogEntityChangeRepository, EfCoreAuditLogEntityChangeRepository<TDbContext>>();
             services.AddScoped<IAuditLogPropertyChangeRepository, EfCoreAuditLogPropertyChangeRepository<TDbContext>>();
+            services.AddScoped<Eksen.EntityFrameworkCore.IEksenScopedInterceptor, EntityChangeAuditInterceptor>();
 
             return builder;
         }

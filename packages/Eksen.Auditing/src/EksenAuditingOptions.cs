@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 
 namespace Eksen.Auditing;
 
@@ -16,6 +16,12 @@ public sealed record EksenAuditingOptions
     public bool LogHttpRequestPayload { get; set; }
 
     public bool LogMethodReturnValues { get; set; }
+
+    public bool LogEntityChanges { get; set; } = true;
+
+    public HashSet<Type> IgnoredEntityTypes { get; } = [];
+
+    public HashSet<string> IgnoredPropertyNames { get; } = new(StringComparer.Ordinal);
 
     public void AddAssembly(Assembly assembly)
     {

@@ -30,6 +30,7 @@ public class AuditLogManager(
             correlationId: null);
 
         _currentScope = new AuditLogScope(auditLog);
+        AuditActivity.Use(_currentScope);
         return _currentScope;
     }
 
@@ -38,6 +39,7 @@ public class AuditLogManager(
         if (_currentScope == null || !options.Value.IsEnabled)
             return;
 
+        AuditActivity.Use(null);
         await auditLogRepository.InsertAsync(_currentScope.AuditLog, autoSave: true, cancellationToken);
         _currentScope = null;
     }

@@ -1,4 +1,4 @@
-﻿using Eksen.Auditing.Entities;
+using Eksen.Auditing.Entities;
 using Eksen.Identity.Tenants;
 using Eksen.Identity.Users;
 using Microsoft.EntityFrameworkCore;
@@ -45,6 +45,29 @@ public static class AuditLogTypeConfigurationExtensions
 
             builder.Property(x => x.Metadata);
 
+            builder.Property(x => x.UserName)
+                .HasMaxLength(AuditLogLimits.UserNameMaxLength);
+
+            builder.Property(x => x.TenantName)
+                .HasMaxLength(AuditLogLimits.TenantNameMaxLength);
+
+            builder.Property(x => x.ClientId)
+                .HasMaxLength(AuditLogLimits.ClientIdMaxLength);
+
+            builder.Property(x => x.ActivityType)
+                .HasMaxLength(AuditLogLimits.ActivityTypeMaxLength);
+
+            builder.Property(x => x.ActivityDescription)
+                .HasMaxLength(AuditLogLimits.ActivityDescriptionMaxLength);
+
+            builder.Property(x => x.ActivityParameters);
+
+            builder.Property(x => x.RouteParameters);
+
+            builder.Property(x => x.QueryParameters);
+
+            builder.Ignore(x => x.IsActivity);
+
             builder.HasKey(x => x.Id);
 
             builder.HasOne(x => x.HttpRequest)
@@ -66,6 +89,8 @@ public static class AuditLogTypeConfigurationExtensions
             builder.HasIndex(x => x.UserId);
             builder.HasIndex(x => x.TenantId);
             builder.HasIndex(x => x.CorrelationId);
+            builder.HasIndex(x => new { x.TenantId, x.LogTime });
+            builder.HasIndex(x => new { x.ActivityType, x.LogTime });
 
             return builder;
         }

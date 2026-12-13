@@ -32,6 +32,7 @@ public static class DependencyInjectionExtensions
                 new AutoPropertiesSaveChangesInterceptor(serviceProvider.GetService<TimeProvider>()),
                 new DbContextTrackerCommandInterceptor(unitOfWorkManager, dbContextTracker),
                 new DbContextTrackerSaveChangesInterceptor(unitOfWorkManager, dbContextTracker));
+            dbContextOptionsBuilder.AddInterceptors(serviceProvider.GetServices<IEksenScopedInterceptor>());
 
             return dbContextOptionsBuilder
                 .Options;

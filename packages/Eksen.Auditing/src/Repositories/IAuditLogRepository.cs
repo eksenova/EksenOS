@@ -1,4 +1,4 @@
-﻿using Eksen.Auditing.Entities;
+using Eksen.Auditing.Entities;
 using Eksen.Identity.Tenants;
 using Eksen.Identity.Users;
 using Eksen.Repositories;
@@ -21,4 +21,10 @@ public record AuditLogFilterParameters : BaseFilterParameters<AuditLog>
     public string? CorrelationId { get; set; }
 
     public string? SearchFilter { get; set; }
+
+    public string? ActivityType { get; set; }
+
+    public bool? IsActivity { get; set; }
+
+    public bool? HasException { get; set; }
 }

@@ -1,4 +1,4 @@
-﻿using Eksen.Identity.Tenants;
+using Eksen.Identity.Tenants;
 using Eksen.Identity.Users;
 using Eksen.ValueObjects.Entities;
 
@@ -27,6 +27,29 @@ public class AuditLog : IEntity<AuditLogId, System.Ulid>
     public string? Metadata { get; private set; }
 
     public AuditLogHttpRequest? HttpRequest { get; private set; }
+
+    public string? UserName { get; private set; }
+
+    public string? TenantName { get; private set; }
+
+    public string? ClientId { get; private set; }
+
+    public bool IsImpersonating { get; private set; }
+
+    public string? ActivityType { get; private set; }
+
+    public string? ActivityDescription { get; private set; }
+
+    public string? ActivityParameters { get; private set; }
+
+    public string? RouteParameters { get; private set; }
+
+    public string? QueryParameters { get; private set; }
+
+    public bool IsActivity
+    {
+        get { return ActivityType != null; }
+    }
 
     public void SetSourceIpAddress(string? sourceIpAddress)
         => SourceIpAddress = sourceIpAddress;
@@ -70,6 +93,37 @@ public class AuditLog : IEntity<AuditLogId, System.Ulid>
 
     public void SetHttpRequest(AuditLogHttpRequest httpRequest)
         => HttpRequest = httpRequest;
+
+    public void SetActor(string? userName, string? tenantName, string? clientId, bool isImpersonating)
+    {
+        UserName = Truncate(userName, AuditLogLimits.UserNameMaxLength);
+        TenantName = Truncate(tenantName, AuditLogLimits.TenantNameMaxLength);
+        ClientId = Truncate(clientId, AuditLogLimits.ClientIdMaxLength);
+        IsImpersonating = isImpersonating;
+    }
+
+    public void SetActivity(string activityType, string? description, string? parameters)
+    {
+        ActivityType = Truncate(activityType, AuditLogLimits.ActivityTypeMaxLength);
+        ActivityDescription = Truncate(description, AuditLogLimits.ActivityDescriptionMaxLength);
+        ActivityParameters = parameters;
+    }
+
+    public void SetRequestParameters(string? routeParameters, string? queryParameters)
+    {
+        RouteParameters = routeParameters;
+        QueryParameters = queryParameters;
+    }
+
+    private static string? Truncate(string? value, int maxLength)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        return value.Length <= maxLength ? value : value[..maxLength];
+    }
 
     public void AddAction(AuditLogAction action)
         => Actions.Add(action);

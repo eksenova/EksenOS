@@ -34,7 +34,44 @@ public class EfCoreAuditLogRepository<TDbContext>(TDbContext dbContext)
         if (!string.IsNullOrWhiteSpace(filterParameters.CorrelationId))
             queryable = queryable.Where(x => x.CorrelationId == filterParameters.CorrelationId);
 
+        if (!string.IsNullOrWhiteSpace(filterParameters.ActivityType))
+        {
+            var activityType = filterParameters.ActivityType.Trim();
+            queryable = activityType.EndsWith('.')
+                ? queryable.Where(x => x.ActivityType != null && x.ActivityType.StartsWith(activityType))
+                : queryable.Where(x => x.ActivityType == activityType);
+        }
+
+        if (filterParameters.IsActivity != null)
+        {
+            queryable = filterParameters.IsActivity.Value
+                ? queryable.Where(x => x.ActivityType != null)
+                : queryable.Where(x => x.ActivityType == null);
+        }
+
+        if (filterParameters.HasException != null)
+        {
+            queryable = filterParameters.HasException.Value
+                ? queryable.Where(x => x.ExceptionMessage != null || (x.HttpRequest != null && x.HttpRequest.StatusCode >= 500))
+                : queryable.Where(x => x.ExceptionMessage == null && (x.HttpRequest == null || x.HttpRequest.StatusCode == null || x.HttpRequest.StatusCode < 500));
+        }
+
+        if (!string.IsNullOrWhiteSpace(filterParameters.SearchFilter))
+        {
+            var search = filterParameters.SearchFilter.Trim();
+            queryable = queryable.Where(x =>
+                (x.ActivityDescription != null && x.ActivityDescription.Contains(search))
+                || (x.UserName != null && x.UserName.Contains(search))
+                || (x.TenantName != null && x.TenantName.Contains(search))
+                || (x.HttpRequest != null && x.HttpRequest.Path.Contains(search)));
+        }
+
         return queryable;
+    }
+
+    protected override IQueryable<AuditLog> ApplyDefaultSorting(IQueryable<AuditLog> queryable)
+    {
+        return queryable.OrderByDescending(x => x.LogTime).ThenByDescending(x => x.Id);
     }
 
     protected override IQueryable<AuditLog> ApplyDefaultIncludes(IQueryable<AuditLog> queryable)
