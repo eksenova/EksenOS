@@ -18,12 +18,22 @@ public static class DependencyInjectionExtensions
         Action<SqlServerDbContextOptionsBuilder>? sqlServerOptionsAction = null)
         where TDbContext : DbContext
     {
+        return builder.UseSqlServerDbContext(_ => connectionString, dbContextOptionsAction, sqlServerOptionsAction);
+    }
+
+    public static IEksenEntityFrameworkCoreBuilder UseSqlServerDbContext<TDbContext>(
+        this IEksenEntityFrameworkCoreBuilder builder,
+        Func<IServiceProvider, string> connectionStringFactory,
+        Action<DbContextOptionsBuilder<TDbContext>>? dbContextOptionsAction = null,
+        Action<SqlServerDbContextOptionsBuilder>? sqlServerOptionsAction = null)
+        where TDbContext : DbContext
+    {
         var services = builder.Services;
 
         services.AddScoped<DbContextOptions<TDbContext>>(serviceProvider =>
         {
             var dbContextOptionsBuilder = new DbContextOptionsBuilder<TDbContext>();
-            dbContextOptionsBuilder.UseSqlServer(connectionString, sqlServerOptionsAction);
+            dbContextOptionsBuilder.UseSqlServer(connectionStringFactory(serviceProvider), sqlServerOptionsAction);
             dbContextOptionsAction?.Invoke(dbContextOptionsBuilder);
 
             var dbContextTracker = serviceProvider.GetRequiredService<IDbContextTracker>();
