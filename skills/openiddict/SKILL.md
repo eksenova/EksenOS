@@ -84,7 +84,9 @@ e-mail with the `email` scope, roles with `roles`, tenant and impersonation clai
 `/connect/authorize`) with PKCE required, and a server-rendered login page (`Login.Path`, default `/connect/login`).
 The page signs the user in with a cookie (`EksenOpenIddictDefaults.LoginScheme`); the authorize endpoint then issues
 the code. Brand it through `options.Login` (`ProductName`, `LogoUrl`, `FaviconUrl`, `AccentColor`, `Texts` per
-culture, Turkish and English built in). It validates the antiforgery token, locks out after failed attempts, runs
+culture, Turkish and English built in). When one server signs in for several brands, register an
+`IEksenLoginBrandingProvider`: the page asks it for an `EksenLoginBranding` (product name, logo, favicon, accent)
+on every request and falls back to `options.Login` when it returns null. It validates the antiforgery token, locks out after failed attempts, runs
 `IAccountStatusValidator`, and only ever returns to the authorize endpoint. `prompt=login` forces a new sign-in and
 `prompt=none` answers `login_required`. The end-session endpoint also clears the login cookie. The cookie stores the
 user's security stamp (or, when the user store has none, a digest of the password hash), so a password change ends

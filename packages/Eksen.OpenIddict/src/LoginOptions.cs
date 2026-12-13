@@ -1,10 +1,18 @@
 using System.Globalization;
+using Microsoft.AspNetCore.Http;
 
 namespace Eksen.OpenIddict;
 
 public static class EksenOpenIddictDefaults
 {
     public const string LoginScheme = "Eksen.OpenIddict.Login";
+}
+
+public sealed record EksenLoginBranding(string? ProductName, string? LogoUrl, string? FaviconUrl, string AccentColor);
+
+public interface IEksenLoginBrandingProvider
+{
+    EksenLoginBranding? GetBranding(HttpContext httpContext);
 }
 
 public sealed class EksenOpenIddictLoginOptions
@@ -30,6 +38,11 @@ public sealed class EksenOpenIddictLoginOptions
         ["tr"] = EksenLoginTexts.Turkish,
         ["en"] = EksenLoginTexts.English
     };
+
+    public EksenLoginBranding Branding
+    {
+        get { return new EksenLoginBranding(ProductName, LogoUrl, FaviconUrl, AccentColor); }
+    }
 
     public EksenLoginTexts TextsFor(CultureInfo culture)
     {

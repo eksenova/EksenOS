@@ -264,4 +264,41 @@ public sealed class OpenIddictTests
         Assert.True(LoginRedirect.IsAllowed("/api/connect/authorize?x=1", new PathString("/api"), new EksenOpenIddictOptions()));
         Assert.False(LoginRedirect.IsAllowed("/connect/authorize?x=1", new PathString("/api"), new EksenOpenIddictOptions()));
     }
+
+    private sealed class HostBranding : IEksenLoginBrandingProvider
+    {
+        public EksenLoginBranding? GetBranding(HttpContext httpContext)
+        {
+            return httpContext.Request.Host.Host == "login.harbor.example"
+                ? new EksenLoginBranding("Harbor Market", "/brand/harbor.png", "/brand/harbor.ico", "#003982")
+                : null;
+        }
+    }
+
+    [Theory]
+    [InlineData("login.harbor.example", "Harbor Market", "/brand/harbor.png", "#003982")]
+    [InlineData("login.example", "Marketplace", "/brand/marketplace.svg", "#1f3f73")]
+    public async Task Login_Page_Shows_The_Branding_Of_The_Request(string host, string productName, string logoUrl, string accent)
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddDataProtection();
+        services.AddAntiforgery();
+        services.AddSingleton<IEksenLoginBrandingProvider, HostBranding>();
+        await using var provider = services.BuildServiceProvider();
+        var options = new EksenOpenIddictOptions();
+        options.Login.ProductName = "Marketplace";
+        options.Login.LogoUrl = "/brand/marketplace.svg";
+        var httpContext = new DefaultHttpContext { RequestServices = provider };
+        httpContext.Request.Host = new HostString(host);
+        httpContext.Response.Body = new MemoryStream();
+
+        await LoginPage.Render(httpContext, options, "/connect/authorize", email: null, error: null).ExecuteAsync(httpContext);
+
+        httpContext.Response.Body.Position = 0;
+        var html = await new StreamReader(httpContext.Response.Body).ReadToEndAsync(TestContext.Current.CancellationToken);
+        Assert.Contains("alt=\"" + productName + "\"", html);
+        Assert.Contains("src=\"" + logoUrl + "\"", html);
+        Assert.Contains(accent, html);
+    }
 }

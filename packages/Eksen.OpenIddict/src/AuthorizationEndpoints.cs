@@ -226,10 +226,11 @@ internal static class LoginPage
         int statusCode = StatusCodes.Status200OK)
     {
         var login = options.Login;
+        var branding = httpContext.RequestServices.GetService<IEksenLoginBrandingProvider>()?.GetBranding(httpContext) ?? login.Branding;
         var texts = login.TextsFor(CultureInfo.CurrentUICulture);
         var tokens = httpContext.RequestServices.GetRequiredService<IAntiforgery>().GetAndStoreTokens(httpContext);
         var html = HtmlEncoder.Create(System.Text.Unicode.UnicodeRanges.All);
-        var title = string.IsNullOrWhiteSpace(login.ProductName) ? texts.Title : texts.Title + " · " + login.ProductName;
+        var title = string.IsNullOrWhiteSpace(branding.ProductName) ? texts.Title : texts.Title + " · " + branding.ProductName;
         var action = httpContext.Request.PathBase.Add(login.Path).Value;
 
         var builder = new StringBuilder();
@@ -237,20 +238,20 @@ internal static class LoginPage
         builder.Append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">");
         builder.Append("<meta name=\"robots\" content=\"noindex\">");
         builder.Append("<title>").Append(html.Encode(title)).Append("</title>");
-        if (!string.IsNullOrWhiteSpace(login.FaviconUrl))
+        if (!string.IsNullOrWhiteSpace(branding.FaviconUrl))
         {
-            builder.Append("<link rel=\"icon\" href=\"").Append(html.Encode(login.FaviconUrl)).Append("\">");
+            builder.Append("<link rel=\"icon\" href=\"").Append(html.Encode(branding.FaviconUrl)).Append("\">");
         }
 
-        builder.Append("<style>").Append(Css(login.AccentColor)).Append("</style></head><body><main>");
-        if (!string.IsNullOrWhiteSpace(login.LogoUrl))
+        builder.Append("<style>").Append(Css(branding.AccentColor)).Append("</style></head><body><main>");
+        if (!string.IsNullOrWhiteSpace(branding.LogoUrl))
         {
-            builder.Append("<img class=\"logo\" src=\"").Append(html.Encode(login.LogoUrl)).Append("\" alt=\"")
-                .Append(html.Encode(login.ProductName ?? string.Empty)).Append("\">");
+            builder.Append("<img class=\"logo\" src=\"").Append(html.Encode(branding.LogoUrl)).Append("\" alt=\"")
+                .Append(html.Encode(branding.ProductName ?? string.Empty)).Append("\">");
         }
-        else if (!string.IsNullOrWhiteSpace(login.ProductName))
+        else if (!string.IsNullOrWhiteSpace(branding.ProductName))
         {
-            builder.Append("<p class=\"product\">").Append(html.Encode(login.ProductName)).Append("</p>");
+            builder.Append("<p class=\"product\">").Append(html.Encode(branding.ProductName)).Append("</p>");
         }
 
         builder.Append("<h1>").Append(html.Encode(texts.Heading)).Append("</h1>");
