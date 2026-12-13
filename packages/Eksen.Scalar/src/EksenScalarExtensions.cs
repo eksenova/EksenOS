@@ -50,6 +50,41 @@ public static class EksenScalarExtensions
     }
 
     /// <summary>
+    /// Adds the brand plugin. The reference uses the brand's API address as its server and sends the brand key in a
+    /// header on every API call, so a server that answers for several brands keeps the reader on the brand of the host
+    /// the reference was opened at.
+    /// </summary>
+    public static ScalarOptions WithEksenBrandPlugin(
+        this ScalarOptions scalar,
+        Action<ScalarBrandOptions>? configure = null)
+    {
+        ArgumentNullException.ThrowIfNull(scalar);
+
+        var options = new ScalarBrandOptions();
+        configure?.Invoke(options);
+
+        var apiBaseUrl = string.IsNullOrWhiteSpace(options.ApiBaseUrl) ? null : options.ApiBaseUrl.TrimEnd('/');
+        if (apiBaseUrl != null)
+        {
+            scalar.AddServer(apiBaseUrl, options.ServerDescription ?? apiBaseUrl);
+        }
+
+        EksenScalarScriptBuilder.Inject(
+            scalar,
+            resourceFileName: "brand.js",
+            configGlobalName: "__eksenScalarBrandConfig",
+            config: new
+            {
+                key = options.Key,
+                headerName = options.HeaderName,
+                apiBaseUrl,
+                apiPathPrefixes = options.ApiPathPrefixes
+            });
+
+        return scalar;
+    }
+
+    /// <summary>
     /// Adds the auto-fill normalization plugin so password managers behave predictably and
     /// client-credential fields are not auto-filled.
     /// </summary>

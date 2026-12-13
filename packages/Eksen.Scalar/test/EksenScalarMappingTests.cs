@@ -64,6 +64,24 @@ public class EksenScalarMappingTests
     }
 
     [Fact]
+    public async Task Brand_Plugin_Should_Use_The_Brand_Api_As_Server_And_Carry_The_Brand_Key()
+    {
+        await using var host = await ScalarTestHost.StartAsync(scalar => scalar
+            .WithEksenBrandPlugin(brand =>
+            {
+                brand.Key = "harbor";
+                brand.ApiBaseUrl = "https://api.harbor.example/";
+            }));
+
+        var html = await host.GetReferenceHtmlAsync();
+
+        html.ShouldContain("__eksenScalarBrandConfig");
+        html.ShouldContain("\"key\":\"harbor\"");
+        html.ShouldContain("\"apiBaseUrl\":\"https://api.harbor.example\"");
+        html.ShouldContain("https://api.harbor.example");
+    }
+
+    [Fact]
     public async Task Autofill_Plugin_Should_Inject_Its_Module()
     {
         await using var host = await ScalarTestHost.StartAsync(scalar => scalar.WithEksenAutofillPlugin());

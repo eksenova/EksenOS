@@ -62,6 +62,30 @@ app.MapScalarApiReference("/scalar", scalar => scalar
 
 The defaults carry nothing product-specific — set `LogoUrl`/`FooterText` to brand a given deployment.
 
+## One server, several brands
+
+When one API answers for several brands, map the reference per request and pass the brand the request resolved
+to. `WithEksenBrandPlugin` makes the brand's API address the reference's server, sends calls the reference
+addresses to its own origin there instead, and adds the brand key in a header on every call under
+`ApiPathPrefixes` (the document request and other origins are left alone):
+
+```csharp
+scalar.WithEksenBrandPlugin(brand =>
+{
+    brand.Key = currentBrand.Key;                          // sent as X-Brand
+    brand.ApiBaseUrl = "https://api.harbor.example";       // the brand's own API host, when it has one
+    brand.ApiPathPrefixes = ["/api/v1/"];
+});
+```
+
+| `ScalarBrandOptions` | Default | Effect |
+| --- | --- | --- |
+| `Key` | `null` | Brand key sent in `HeaderName`; `null` sends no header. |
+| `HeaderName` | `"X-Brand"` | Header that carries the key. |
+| `ApiBaseUrl` | `null` | Added as the server and used for same-origin API calls. |
+| `ServerDescription` | `null` | Label of the server (defaults to the address). |
+| `ApiPathPrefixes` | `["/api/"]` | Paths the plugin rewrites and tags. |
+
 ## OAuth2 token ergonomics
 
 Two plugins fix common quirks when "Try it out" calls a `/connect/token` endpoint with client credentials:
@@ -260,6 +284,7 @@ app.MapScalarApiReference("/scalar", scalar => scalar
 - [ ] Map the reference with `app.MapScalarApiReference("/scalar", scalar => …)` — there is no `AddEksen` registration for this package.
 - [ ] Shape the underlying OpenAPI document first (enum-as-string, ULID, API-key security) — see the **open-api**, **smart-enumerations**, **ulid**, and **api-key-authentication** skills.
 - [ ] Brand per deployment with `WithEksenLogoPlugin` (`LogoUrl`, `FooterText` with `{year}`); the defaults are intentionally unbranded.
+- [ ] One server for several brands: map per request and add `WithEksenBrandPlugin` with the request's brand.
 - [ ] Fix OAuth2 "Try it out" with `WithEksenAutofillPlugin()` and `WithEksenTokenBodyPlugin()` when client credentials hit `/connect/token`.
 - [ ] Match `HostClaim`/`ImpersonatingClaim` to the claims your issuer emits (see the **identity** skill) before relying on `WithEksenImpersonationPlugin`.
 - [ ] Treat `WithEksenInternalAuthPlugin` as UI gating only; enforce host-only access server-side via the **permissions** and **identity** skills.
