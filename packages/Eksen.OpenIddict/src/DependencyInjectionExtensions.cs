@@ -1,4 +1,4 @@
-﻿using System.Security.Cryptography.X509Certificates;
+using System.Security.Cryptography.X509Certificates;
 using Eksen.Identity.Tenants;
 using Eksen.Identity.Users;
 using Eksen.OpenIddict;
@@ -156,6 +156,24 @@ public static class OpenIddictDependencyInjectionExtensions
 
         configureAction?.Invoke(new EksenOpenIddictBuilder(builder, core));
 
+        return builder;
+    }
+
+    public static IEksenOpenIddictBuilder AddUserSessions(this IEksenOpenIddictBuilder builder)
+    {
+        var services = builder.EksenBuilder.Services;
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddScoped<Eksen.OpenIddict.Sessions.IUserSessionManager, Eksen.OpenIddict.Sessions.UserSessionManager>();
+        services.AddOpenIddict().AddServer(server => server.AddEventHandler<OpenIddict.Server.OpenIddictServerEvents.HandleRevocationRequestContext>(handler => handler
+            .UseScopedHandler<Eksen.OpenIddict.Sessions.RevocationSessionHandler>()
+            .SetOrder(int.MaxValue - 1000)));
+        return builder;
+    }
+
+    public static IEksenOpenIddictBuilder AddUserSessionLifecycleHandler<THandler>(this IEksenOpenIddictBuilder builder)
+        where THandler : class, Eksen.OpenIddict.Sessions.IUserSessionLifecycleHandler
+    {
+        builder.EksenBuilder.Services.AddScoped<Eksen.OpenIddict.Sessions.IUserSessionLifecycleHandler, THandler>();
         return builder;
     }
 

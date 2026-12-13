@@ -23,6 +23,13 @@ internal sealed class AccountStatusMiddleware(RequestDelegate next)
             {
                 throw status.Error;
             }
+
+            var sessions = context.RequestServices.GetService<Eksen.OpenIddict.Sessions.IUserSessionManager>();
+            var sessionId = Eksen.OpenIddict.Sessions.IUserSessionManager.FindSessionId(principal);
+            if (sessions != null && sessionId != null && !await sessions.IsActiveAsync(sessionId, context.RequestAborted))
+            {
+                throw OpenIddictErrors.SessionEnded.Raise();
+            }
         }
 
         await next(context);

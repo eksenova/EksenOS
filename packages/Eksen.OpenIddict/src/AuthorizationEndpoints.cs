@@ -301,6 +301,17 @@ internal static class EndSessionEndpoint
 {
     public static async Task<IResult> HandleAsync(HttpContext httpContext)
     {
+        var sessions = httpContext.RequestServices.GetService<Eksen.OpenIddict.Sessions.IUserSessionManager>();
+        if (sessions != null)
+        {
+            var authentication = await httpContext.AuthenticateAsync(global::OpenIddict.Validation.AspNetCore.OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme);
+            var sessionId = Eksen.OpenIddict.Sessions.IUserSessionManager.FindSessionId(authentication.Principal);
+            if (sessionId != null)
+            {
+                await sessions.EndAsync(sessionId, Eksen.OpenIddict.Sessions.SessionEndReason.Logout, httpContext.RequestAborted);
+            }
+        }
+
         await httpContext.SignOutAsync(EksenOpenIddictDefaults.LoginScheme);
         return Results.SignOut(authenticationSchemes: [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
     }

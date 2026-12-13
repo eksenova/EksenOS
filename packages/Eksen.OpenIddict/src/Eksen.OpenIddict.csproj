@@ -9,6 +9,8 @@
 	<ItemGroup>
 		<ProjectReference Include="..\..\Eksen.Identity.AspNetCore\src\Eksen.Identity.AspNetCore.csproj" />
 		<ProjectReference Include="..\..\Eksen.Permissions\src\Eksen.Permissions.csproj" />
+		<ProjectReference Include="..\..\Eksen.SmartEnums\src\Eksen.SmartEnums.csproj" />
+		<ProjectReference Include="..\..\Eksen.UnitOfWork\src\Eksen.UnitOfWork.csproj" />
 	</ItemGroup>
 	<ItemGroup>
 		<InternalsVisibleTo Include="Eksen.OpenIddict.Tests" />

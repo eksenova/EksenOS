@@ -1,4 +1,5 @@
-﻿using System.Security.Claims;
+using Eksen.OpenIddict.Sessions;
+using System.Security.Claims;
 using Eksen.ErrorHandling;
 using Eksen.Identity.Claims;
 using Eksen.Identity.Tenants;
@@ -37,7 +38,7 @@ internal sealed class TokenEndpoint<TUser, TTenant>
 
         if (request.IsPasswordGrantType())
         {
-            return await HandlePasswordAsync(request, services, cancellationToken);
+            return await HandlePasswordAsync(httpContext, request, services, cancellationToken);
         }
 
         if (request.IsRefreshTokenGrantType() || request.IsAuthorizationCodeGrantType())
@@ -60,13 +61,14 @@ internal sealed class TokenEndpoint<TUser, TTenant>
                 return TokenResponses.Forbid(result.Error ?? Errors.InvalidGrant, result.ErrorDescription ?? "The grant was rejected.");
             }
 
-            return await SignInAsync(result.Principal, services, cancellationToken);
+            return await SignInAsync(httpContext, request, result.Principal, services, cancellationToken);
         }
 
         return TokenResponses.Forbid(Errors.UnsupportedGrantType, "The grant type is not supported.");
     }
 
     private static async Task<IResult> HandlePasswordAsync(
+        HttpContext httpContext,
         OpenIddictRequest request,
         IServiceProvider services,
         CancellationToken cancellationToken)
@@ -94,7 +96,7 @@ internal sealed class TokenEndpoint<TUser, TTenant>
         var principal = await services.GetRequiredService<IEksenPrincipalFactory<TUser>>()
             .CreateAsync(user, request.GetScopes());
 
-        return await SignInAsync(principal, services, cancellationToken);
+        return await SignInAsync(httpContext, request, principal, services, cancellationToken);
     }
 
     private static async Task<IResult> HandleRefreshAsync(
@@ -147,7 +149,18 @@ internal sealed class TokenEndpoint<TUser, TTenant>
                 .Finalize(identity, previous.GetScopes());
         }
 
-        return await SignInAsync(principal, services, cancellationToken);
+        var sessions = services.GetService<IUserSessionManager>();
+        if (sessions != null && request.IsRefreshTokenGrantType())
+        {
+            if (!await sessions.ContinueAsync(previous, principal, httpContext, cancellationToken))
+            {
+                return TokenResponses.Reject(services, OpenIddictErrors.RefreshTokenInvalid.Raise());
+            }
+
+            return await SignInAsync(httpContext, request, principal, services, cancellationToken, startSession: false);
+        }
+
+        return await SignInAsync(httpContext, request, principal, services, cancellationToken);
     }
 
     private static IResult HandleClientCredentials(OpenIddictRequest request, IServiceProvider services)
@@ -168,14 +181,23 @@ internal sealed class TokenEndpoint<TUser, TTenant>
     }
 
     private static async Task<IResult> SignInAsync(
+        HttpContext httpContext,
+        OpenIddictRequest request,
         ClaimsPrincipal principal,
         IServiceProvider services,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool startSession = true)
     {
         var status = await services.GetRequiredService<IAccountStatusValidator>().ValidateAsync(principal, cancellationToken);
         if (!status.IsAllowed)
         {
             return TokenResponses.Reject(services, (IErrorData?)status.Error ?? OpenIddictErrors.AccountCannotSignIn.Raise());
+        }
+
+        var sessions = services.GetService<IUserSessionManager>();
+        if (sessions != null && startSession)
+        {
+            principal = await sessions.StartAsync(principal, request.GrantType ?? string.Empty, httpContext, cancellationToken);
         }
 
         return Results.SignIn(principal, authenticationScheme: OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
