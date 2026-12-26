@@ -17,11 +17,13 @@
 		<PackageLicenseExpression>MIT</PackageLicenseExpression>
 		<Copyright>Copyright © EKSENOVA TEKNOLOJİ ANONİM ŞİRKETİ</Copyright>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
+		<PackageIcon>assets/eksenos-icon.png</PackageIcon>
 		<Description>EksenOS - Eksenova Open-Source Code Libraries</Description>
 	</PropertyGroup>
 
 	<ItemGroup>
 		<None Include="$(MSBuildThisFileDirectory)\$(PackageReadmeFile)" Pack="true" PackagePath="\" />
 		<None Include="$(MSBuildThisFileDirectory)assets/eksenos.svg" Pack="true" PackagePath="assets/" />
+		<None Include="$(MSBuildThisFileDirectory)assets/eksenos-icon.png" Pack="true" PackagePath="assets/" />
 	</ItemGroup>
 </Project>
