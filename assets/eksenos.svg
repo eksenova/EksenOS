@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="490" height="96" viewBox="0 0 490 96">
   <title>EksenOS</title>
-  <style>@media (prefers-color-scheme: dark) { [fill="#000000"] { fill: #F4F6FB; } }</style>
-<path fill="#000000" d="M4 14H22V82H4ZM29 14H47V82H29Z"/><path fill="#FF4986" d="M53 18 71 12 92 77 74 83Z"/>
-<g transform="translate(114 13)" fill="#000000">
+  <style>@media (prefers-color-scheme: dark) { [fill="#102543"] { fill: #F4F6FB; } }</style>
+<path fill="#102543" d="M4 14H22V82H4ZM29 14H47V82H29Z"/><path fill="#FF4986" d="M53 18 71 12 92 77 74 83Z"/>
+<g transform="translate(114 13)" fill="#102543">
   <path d="M0 13Q0 2 11 2H44V12H14Q11 12 11 15V30H40V40H11V55Q11 58 14 58H44V68H11Q0 68 0 57Z"/>
   <path d="M51 0H62V39L81 19H95L71 42L93 68H80L62 45V68H51Z"/>
   <path d="M136 19v9h-23q-6 0-6 5 0 4 5 5l13 2q14 2 14 14 0 14-17 14H97v-9h25q6 0 6-5 0-4-6-5l-13-2Q96 45 96 33q0-14 17-14Z"/>
