@@ -22,5 +22,6 @@
 
 	<ItemGroup>
 		<None Include="$(MSBuildThisFileDirectory)\$(PackageReadmeFile)" Pack="true" PackagePath="\" />
+		<None Include="$(MSBuildThisFileDirectory)assets/eksenos.svg" Pack="true" PackagePath="assets/" />
 	</ItemGroup>
 </Project>
